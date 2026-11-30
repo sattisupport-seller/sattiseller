@@ -214,7 +214,10 @@ def _lines(client: KaspiClient, code: str) -> list[tuple[str, int, int, str | No
     """Позиции заказа: (артикул, количество, цена). Позиция без артикула не теряет выручку: код строится из её id."""
     out = []
     for e in client.order_entries(code):
-        sku, name = client.entry_product(e.entry_id)
+        if e.offer_code:  # К-37: артикул продавца прямо в позиции — без двух запросов на каждую позицию
+            sku, name = e.offer_code, e.offer_name
+        else:
+            sku, name = client.entry_product(e.entry_id)
         sku = sku or f"KX-{e.entry_id[:16]}"
         out.append((sku, e.qty, e.unit_price, name, e.category))
     return out
@@ -373,6 +376,32 @@ def _ensure_full_return(db: DbSession, order: Order, now: datetime, to_warehouse
     return added
 
 
+def _update_codes(order: Order, ko: KaspiOrder) -> None:
+    """К-37: номер заказа как в кабинете Kaspi и причина отмены — заполняем и у заказов, загруженных раньше."""
+    if ko.kaspi_code and order.kaspi_code != ko.kaspi_code:
+        order.kaspi_code = ko.kaspi_code
+    if ko.cancel_reason and order.cancel_reason != ko.cancel_reason:
+        order.cancel_reason = ko.cancel_reason
+
+
+def _fix_completed_at(db: DbSession, order: Order, completed_at: datetime) -> None:
+    """К-37 (30.11): дата выдачи от Kaspi заменяет время синхронизации. Возвраты, которые первая загрузка датировала
+    прежней (ошибочной) датой выдачи — «исторические», см. _ensure_full_return, — переезжают на новую дату:
+    иначе все старые возвраты оставались на дне подключения (минус в продажах за «сегодня»)."""
+    from sqlalchemy import update
+
+    from .models import ReturnEvent
+
+    old = order.completed_at
+    order.completed_at = completed_at
+    if old is None:
+        return
+    item_ids = select(OrderItem.id).where(OrderItem.order_id == order.id)
+    db.execute(update(ReturnEvent).where(ReturnEvent.item_id.in_(item_ids), ReturnEvent.confirmed_at == old)
+               .values(confirmed_at=completed_at).execution_options(synchronize_session=False))
+    reportcache.invalidate(order.shop_id)
+
+
 def _apply_page(db: DbSession, shop: Shop, orders: list[KaspiOrder], products: dict[str, Product],
                 now: datetime, client: KaspiClient, force_refresh: bool = False) -> tuple[int, int, int]:
     """Добавляет новые заказы, обновляет статусы и позиции. Возвращает (добавлено, обновлено статусы, изменено позиций)."""
@@ -389,7 +418,8 @@ def _apply_page(db: DbSession, shop: Shop, orders: list[KaspiOrder], products: d
                 completed_at = now
             order = Order(id=_uid(), shop_id=shop.id, number=ko.code, status=status,
                           created_at=_utc(ko.created_ms), completed_at=completed_at,
-                          in_delivery_at=_handed_over_at(ko, now))
+                          in_delivery_at=_handed_over_at(ko, now),
+                          kaspi_code=ko.kaspi_code, cancel_reason=ko.cancel_reason)
             db.add(order)
             db.flush()
             _reconcile(db, shop, order, _lines(client, ko.code), products, now, ko.seller_delivery, ko.credit)
@@ -399,6 +429,7 @@ def _apply_page(db: DbSession, shop: Shop, orders: list[KaspiOrder], products: d
             continue
         if order.in_delivery_at is None and ko.handed_over_ms is not None:
             order.in_delivery_at = _handed_over_at(ko, now)  # К-33 А4: передан в Kaspi Доставку
+        _update_codes(order, ko)
         status_changed = order.status != status
         if status_changed:
             order.status = status
@@ -407,7 +438,7 @@ def _apply_page(db: DbSession, shop: Shop, orders: list[KaspiOrder], products: d
             order.completed_at = completed_at or now
         elif completed_at is not None and status in ("completed", "returned") \
                 and _aware(order.completed_at) != completed_at:
-            order.completed_at = completed_at  # К-37: дата выдачи от Kaspi главнее времени, когда мы увидели «выдан»
+            _fix_completed_at(db, order, completed_at)  # К-37: дата Kaspi главнее времени, когда мы увидели «выдан»
         if force_refresh or _needs_refresh(order, status, now, status_changed):
             if _reconcile(db, shop, order, _lines(client, ko.code), products, now, ko.seller_delivery, ko.credit):
                 items_changed += 1
@@ -457,6 +488,8 @@ def _sync_locked(db: DbSession, conn: KaspiConnection, client: KaspiClient, now:
     added = updated = pages = items_changed = 0
     newest_overall = 0
     first_load = conn.cursor_ms is None
+    if first_load:  # К-37: метки для сводки прогона (время до первых цифр) — без данных
+        log.info("kaspi first load start shop=%s", conn.shop_id[:8])
     stage_total = None
     try:
         for w_since, w_until in _windows(since, _now_ms(now)):  # К-33 А1: Kaspi отдаёт не больше 14 дней за запрос
@@ -476,7 +509,9 @@ def _sync_locked(db: DbSession, conn: KaspiConnection, client: KaspiClient, now:
                     conn.load_done = (conn.load_done or 0) + len(orders)
                     if stage_total is not None:
                         # оценка на 90 дней по первым 14 (уточняется в догрузке; в конце — точное число)
-                        conn.load_total = max(conn.load_done, -(-stage_total * FIRST_SYNC_DAYS // FIRST_STAGE_DAYS))
+                        # К-37: оценка не уменьшается — на реальном магазине прыгала 782 → 696 → 895
+                        conn.load_total = max(conn.load_done, conn.load_total or 0,
+                                              -(-stage_total * FIRST_SYNC_DAYS // FIRST_STAGE_DAYS))
                 newest_overall = max(newest_overall, max(o.created_ms for o in orders))
                 if client.last_point_id and not conn.store_ids:  # подсказка только пока код склада не задан
                     conn.store_hint = client.last_point_id
@@ -490,6 +525,8 @@ def _sync_locked(db: DbSession, conn: KaspiConnection, client: KaspiClient, now:
             conn.cursor_ms = max(conn.cursor_ms or 0, newest_overall)
             db.add(conn)
             db.commit()
+        if first_load:  # последние 14 дней загружены — на главном экране уже есть цифры
+            log.info("kaspi first stage done shop=%s orders=%s", conn.shop_id[:8], conn.load_done)
         # этап 2: догрузка остальных 90 дней постранично (продолжается с сохранённой страницы)
         if not conn.backfill_done and not skip_backfill:
             b = _backfill_pass(db, shop, conn, client, now, products)
@@ -543,7 +580,7 @@ def _backfill_pass(db: DbSession, shop: Shop, conn: KaspiConnection, client: Kas
         if page == 0 and total is not None:
             covered = min(FIRST_SYNC_DAYS, FIRST_STAGE_DAYS + (w_idx + 1) * 14)
             seen = (conn.load_done or 0) + total
-            conn.load_total = max(seen, -(-seen * FIRST_SYNC_DAYS // covered))
+            conn.load_total = max(seen, conn.load_total or 0, -(-seen * FIRST_SYNC_DAYS // covered))
         if orders:
             a, u, c = _apply_page(db, shop, orders, products, now, client)
             added += a
@@ -793,18 +830,22 @@ def _refresh_open_locked(db: DbSession, conn: KaspiConnection, client: KaspiClie
         for order in candidates:
             if not return_window_open(order, order.status, now):
                 continue
-            ko = client.order_by_code(order.number)
+            ko = client.order_by_id(order.number)
             checked += 1
             if ko is None:
                 continue
             status = STATE_MAP.get(ko.state, DEFAULT_STATUS)
             if order.in_delivery_at is None and ko.handed_over_ms is not None:
                 order.in_delivery_at = _handed_over_at(ko, now)  # К-33 А4
+            _update_codes(order, ko)
             if order.status != status:
                 order.status = status
                 updated += 1
             if order.completed_at is None and status in ("completed", "returned"):
                 order.completed_at = _utc(ko.completed_ms) if ko.completed_ms else now
+            elif ko.completed_ms and status in ("completed", "returned") \
+                    and _aware(order.completed_at) != _utc(ko.completed_ms):
+                _fix_completed_at(db, order, _utc(ko.completed_ms))
             if return_window_open(order, status, now) and _reconcile(
                     db, shop, order, _lines(client, order.number), products, now, ko.seller_delivery, ko.credit):
                 items_changed += 1

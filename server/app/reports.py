@@ -26,6 +26,7 @@ from sqlalchemy.orm import selectinload
 
 from .finance import Return, SaleLine, return_is_known, return_profit_delta, sale_result
 from .models import (
+    order_display_number,
     CommissionPreset,
     ExpenseEntry,
     Order,
@@ -307,7 +308,7 @@ def build_facts(data: ShopData) -> list[ItemFact]:
                 ))
             facts.append(ItemFact(
                 product_id=product.id, sku=product.sku, name=product.name, category=product.category,
-                order_id=order.id, order_number=order.number, status=order.status,
+                order_id=order.id, order_number=order_display_number(order), status=order.status,
                 created_day=created_day, sale_day=sale_day, qty=item.qty,
                 unit_price=item.unit_price_minor, gross=sale.gross_minor,
                 unit_cost=unit_cost, rate_bp=rate, rate_source=rate_source,
@@ -618,7 +619,7 @@ def orders_list(data: ShopData, period: Period, status: str | None, query: str |
         if status and not _status_match(o.status, status):
             continue
         names = " ".join(data.products[i.product_id].name.lower() for i in o.items if i.product_id in data.products)
-        if q and q not in o.number and q not in names:
+        if q and q not in o.number and q not in (o.kaspi_code or "") and q not in names:
             continue
         rows.append(o)
     page = rows[offset: offset + limit]
@@ -645,7 +646,7 @@ def _order_summary(o: Order, data: ShopData) -> dict:
     total = sum(i.unit_price_minor * i.qty for i in o.items)
     return {
         "id": o.id,
-        "number": o.number,
+        "number": order_display_number(o),  # К-37: номер как в кабинете Kaspi
         "status": o.status,
         "created_at": o.created_at.astimezone(data.tz).isoformat(),
         "items_count": sum(i.qty for i in o.items),
@@ -678,7 +679,7 @@ def order_detail(data: ShopData, facts: list[ItemFact], order: Order) -> dict:
         })
     return {
         "id": order.id,
-        "number": order.number,
+        "number": order_display_number(order),  # К-37: номер как в кабинете Kaspi
         "status": order.status,
         "created_at": order.created_at.astimezone(data.tz).isoformat(),
         "completed_at": order.completed_at.astimezone(data.tz).isoformat() if order.completed_at else None,

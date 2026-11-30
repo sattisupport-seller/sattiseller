@@ -60,6 +60,10 @@ class OrderEntry:
     qty: int
     unit_price: int  # тенге, целое (basePrice)
     category: str | None = None  # категория из позиции Kaspi (К-16.2): название, иначе код
+    # К-37 (30.11, реальный магазин): позиция содержит `offer` — артикул продавца (code) и название (name).
+    # Есть — лишние запросы product → merchantProduct не нужны (они же давали 404 у части товаров).
+    offer_code: str | None = None
+    offer_name: str | None = None
 
 
 @dataclass
@@ -73,6 +77,8 @@ class KaspiOrder:
     credit: bool = False  # paymentMode == PAY_WITH_CREDIT: рассрочка/кредит, комиссия отличается
     returned_to_warehouse: bool | None = None  # returnedToWarehouse: товар вернулся на склад продавца (возврат)
     handed_over_ms: int | None = None  # К-33 А4: передан в Kaspi Доставку (kaspiDelivery.courierTransmissionDate)
+    kaspi_code: str | None = None  # К-37: номер заказа, как в кабинете Kaspi (attributes.code); `code` — id в API
+    cancel_reason: str | None = None  # К-37: cancellationReason (MERCHANT_OUT_OF_STOCK, BUYER_CANCELLATION_…)
 
 
 def parse_order(item: dict) -> KaspiOrder:
@@ -99,10 +105,21 @@ def parse_order(item: dict) -> KaspiOrder:
         entries=[],
         seller_delivery=seller_delivery,
         credit=attrs.get("paymentMode") == "PAY_WITH_CREDIT",
-        returned_to_warehouse=(bool(attrs["returnedToWarehouse"]) if attrs.get("returnedToWarehouse") is not None
-                               else None),
+        returned_to_warehouse=_returned_to_warehouse(attrs),
         handed_over_ms=_handed_over_ms(attrs),
+        kaspi_code=(str(attrs["code"]).strip()[:32] or None) if attrs.get("code") is not None else None,
+        cancel_reason=(str(attrs["cancellationReason"]).strip()[:60] or None)
+        if attrs.get("cancellationReason") else None,
     )
+
+
+def _returned_to_warehouse(attrs: dict) -> bool | None:
+    """Признак «товар вернулся на склад продавца». К-37 (30.11): на реальном магазине он внутри `kaspiDelivery`;
+    атрибут верхнего уровня — запасной вариант (так было в первой версии разбора)."""
+    raw = attrs.get("returnedToWarehouse")
+    if raw is None and isinstance(attrs.get("kaspiDelivery"), dict):
+        raw = attrs["kaspiDelivery"].get("returnedToWarehouse")
+    return bool(raw) if raw is not None else None
 
 
 def _handed_over_ms(attrs: dict) -> int | None:
@@ -131,11 +148,14 @@ def parse_entry(item: dict) -> OrderEntry:
     category = None
     if isinstance(cat, dict):
         category = str(cat.get("title") or cat.get("code") or "").strip() or None
+    offer = attrs.get("offer") if isinstance(attrs.get("offer"), dict) else {}
     return OrderEntry(
         entry_id=str(item["id"]),
         qty=int(attrs.get("quantity", 1)),
         unit_price=int(round(float(attrs.get("basePrice", 0)))),
         category=category,
+        offer_code=str(offer.get("code") or "").strip()[:64] or None,
+        offer_name=str(offer.get("name") or "").strip() or None,
     )
 
 
@@ -371,13 +391,18 @@ class KaspiClient:
         self._sku_by_entry[entry_id] = (sku, name)
         return sku, name
 
-    def order_by_code(self, code: str) -> KaspiOrder | None:
-        """Один заказ по номеру: фильтр filter[orders][code] (раздел «Заказы», q3202). Нужен для открытых заказов (К-19)."""
-        body = self._get(ORDERS_PATH, {"filter[orders][code]": code})
-        for item in body.get("data", []):
-            if str(item.get("id")) == code:
-                return parse_order(item)
-        return None
+    def order_by_id(self, order_id: str) -> KaspiOrder | None:
+        """Один заказ по id в API Kaspi: GET orders/{id}. Нужен для открытых заказов (К-19).
+        К-37 (30.11, реальный магазин): раньше — фильтр filter[orders][code] с id; Kaspi ищет по нему номер заказа
+        (attributes.code), поэтому не находился ни один заказ и открытые заказы не обновлялись."""
+        try:
+            body = self._get(f"{ORDERS_PATH}/{order_id}", {})
+        except KaspiNotFound:
+            return None
+        item = body.get("data")
+        if isinstance(item, list):  # на всякий случай: ответ списком
+            item = next((x for x in item if str(x.get("id")) == order_id), None)
+        return parse_order(item) if isinstance(item, dict) else None
 
     def ping(self, now_ms: int) -> None:
         """Проверка токена: короткий запрос за последние сутки."""

@@ -46,18 +46,32 @@ def _fmt_delta(sec: float) -> str:
 
 
 def load_timing(text: str) -> dict[str, float | None]:
-    """Секунды от первого запроса заказов к Kaspi до первых цифр («kaspi observed») и до конца догрузки."""
+    """Секунды от начала первой загрузки до первых цифр (загружены последние 14 дней) и до конца догрузки 90 дней.
+    К-37 (30.11): раньше «первые цифры» = «kaspi observed», а эта строка пишется только в конце всего прохода —
+    сводка показала 27 мин вместо ~5. Теперь метки «first load start» / «first stage done»; в старых журналах без
+    меток — прежний способ (первый запрос заказов и «kaspi observed»)."""
 
-    def first_time(pred) -> datetime | None:
+    def times(pred) -> list[datetime]:
+        out = []
         for line in text.splitlines():
             m = LOG_TIME.match(line)
             if m and pred(line):
-                return datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S")
-        return None
+                out.append(datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
+        return out
 
-    start = first_time(lambda ln: "HTTP Request: GET https://kaspi.kz" in ln and "/orders" in ln)
-    first = first_time(lambda ln: "kaspi observed" in ln)
-    done = first_time(lambda ln: "kaspi backfill done" in ln)
+    def first_of(pred) -> datetime | None:
+        found = times(pred)
+        return found[0] if found else None
+
+    done = first_of(lambda ln: "kaspi backfill done" in ln)
+    first = first_of(lambda ln: "kaspi first stage done" in ln)
+    if first is not None:
+        # начало — последняя метка «first load start» до первых цифр (прежние попытки могли сорваться)
+        starts = [t for t in times(lambda ln: "kaspi first load start" in ln) if t <= first]
+        start = starts[-1] if starts else None
+    else:
+        start = first_of(lambda ln: "HTTP Request: GET https://kaspi.kz" in ln and "/orders" in ln)
+        first = first_of(lambda ln: "kaspi observed" in ln)
     if start is None:
         return {"first_numbers": None, "full_load": None}
     return {
@@ -82,6 +96,11 @@ def _parse_db_time(value: str | None) -> datetime | None:
     return datetime.fromisoformat(str(value)).replace(tzinfo=timezone.utc)  # в базе — UTC без пояса
 
 
+def _number_column(c: sqlite3.Connection) -> str:
+    cols = {r[1] for r in c.execute("pragma table_info(orders)")}
+    return "coalesce(o.kaspi_code, o.number)" if "kaspi_code" in cols else "o.number"
+
+
 def check_list(c: sqlite3.Connection, shop_id: str, now: datetime | None = None) -> list[str]:
     """Что сверить с кабинетом Kaspi: 5 разных заказов и итог за 14 дней. Без данных покупателей."""
     row = c.execute("select timezone from shops where id=?", (shop_id,)).fetchone()
@@ -89,7 +108,8 @@ def check_list(c: sqlite3.Connection, shop_id: str, now: datetime | None = None)
     now = now or datetime.now(timezone.utc)
     since = now - timedelta(days=14)
     orders = c.execute(
-        "select o.id, o.number, o.status, o.created_at, coalesce(sum(i.qty * i.unit_price_minor), 0) "
+        # К-37: номер — как в кабинете Kaspi (attributes.code); в старых базах колонки нет — тогда id
+        f"select o.id, {_number_column(c)}, o.status, o.created_at, coalesce(sum(i.qty * i.unit_price_minor), 0) "
         "from orders o left join order_items i on i.order_id = o.id where o.shop_id=? "
         "group by o.id order by o.created_at desc", (shop_id,)).fetchall()
     recent = [o for o in orders if (_parse_db_time(o[3]) or now) >= since]

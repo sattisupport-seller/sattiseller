@@ -265,8 +265,10 @@ def test_orders_request_uses_documented_filter_and_headers():
 
 def test_sku_comes_from_product_links_not_from_entry_fields(client, demo, kaspi_on, mock):
     """К-6 п.1: в позиции заказа артикула нет; код берётся через orderentries → masterproducts → merchantProduct.
-    Если связь не отдала код, позиция не теряется: её код строится из id (префикс KX-)."""
+    Если связь не отдала код, позиция не теряется: её код строится из id (префикс KX-).
+    К-37: реальный Kaspi отдаёт offer.code в позиции — здесь проверяется запасной путь (позиция без offer)."""
     _connect(client, demo)
+    mock.with_offer = False
     mock.generate(8, now=datetime.now(timezone.utc), days=5, products=3)
     r = client.post(f"/v1/shops/{demo['shop_id']}/kaspi/sync", headers=demo["headers"])
     assert r.status_code == 200, r.text
@@ -847,26 +849,60 @@ def test_parse_order_reads_completion_date():
     assert parse_order(base).completed_ms is None
 
 
-def test_resync_fixes_completed_at_from_kaspi():
-    """К-37: заказ, у которого дата выдачи была временем синхронизации, получает настоящую дату Kaspi при обновлении."""
-    from datetime import datetime, timezone
+def test_resync_fixes_completed_at_and_historic_returns(client, demo, kaspi_on, mock):
+    """К-37 (30.11): заказ, у которого дата выдачи была временем синхронизации (старый разбор), при обновлении получает
+    дату Kaspi; возврат, датированный той же ошибочной датой («исторический»), переезжает вместе с ней."""
+    from app.models import Order as _O, OrderItem as _OI, ReturnEvent as _RE
 
-    from app.kaspi import _apply_page, _aware
-    from app.kaspi_client import KaspiOrder
-    from app.models import Order
+    _connect(client, demo)
+    now = datetime.now(timezone.utc)
+    mock.generate(6, now=now, days=5, state_cycle=["COMPLETED", "RETURNED"], products=2)
+    assert client.post(f"/v1/shops/{demo['shop_id']}/kaspi/sync", headers=demo["headers"]).status_code == 200
+    wrong = now.replace(microsecond=0) + timedelta(hours=1)
+    with DbSession(engine) as db:  # как после первой загрузки со старым разбором: выдача и возврат — «сегодня»
+        orders = db.query(_O).filter(_O.shop_id == demo["shop_id"], _O.number.in_([o["id"] for o in mock.orders])).all()
+        for o in orders:
+            o.completed_at = wrong
+        for ev in db.query(_RE).join(_OI, _OI.id == _RE.item_id).filter(_OI.order_id.in_([o.id for o in orders])).all():
+            ev.confirmed_at = wrong
+        db.commit()
+    with DbSession(engine) as db:  # следующий проход читает окна заново (как после сброса курсора)
+        from app.models import KaspiConnection as _KC
+        conn = db.get(_KC, demo["shop_id"])
+        conn.cursor_ms = None
+        db.commit()
+    assert client.post(f"/v1/shops/{demo['shop_id']}/kaspi/sync", headers=demo["headers"]).status_code == 200
+    real = {o["id"]: o["attributes"]["completionDate"] for o in mock.orders}
+    with DbSession(engine) as db:
+        for o in db.query(_O).filter(_O.shop_id == demo["shop_id"], _O.number.in_(list(real))).all():
+            got = o.completed_at if o.completed_at.tzinfo else o.completed_at.replace(tzinfo=timezone.utc)
+            assert int(got.timestamp() * 1000) == real[o.number], o.number
+            assert o.kaspi_code == "N" + o.number  # номер как в кабинете
+            for ev in db.query(_RE).join(_OI, _OI.id == _RE.item_id).filter(_OI.order_id == o.id).all():
+                assert ev.confirmed_at == o.completed_at, "исторический возврат не переехал на дату выдачи"
 
-    sync_time = datetime(2026, 11, 30, 7, 3, tzinfo=timezone.utc)
-    real_ms = int(datetime(2026, 10, 1, 9, 0, tzinfo=timezone.utc).timestamp() * 1000)
-    order = Order(id="o1", shop_id="s", number="K1", status="completed",
-                  created_at=datetime(2026, 9, 30, tzinfo=timezone.utc), completed_at=sync_time)
-    import app.kaspi as k
 
-    orig_existing, orig_refresh = k._existing_orders, k._needs_refresh
-    k._existing_orders = lambda db, shop_id, codes: {"K1": order}
-    k._needs_refresh = lambda *a, **kw: False
-    try:
-        ko = KaspiOrder(code="K1", state="COMPLETED", created_ms=real_ms - 86_400_000, completed_ms=real_ms, entries=[])
-        _apply_page(None, type("S", (), {"id": "s"})(), [ko], {}, sync_time, client=None)
-    finally:
-        k._existing_orders, k._needs_refresh = orig_existing, orig_refresh
-    assert _aware(order.completed_at) == datetime(2026, 10, 1, 9, 0, tzinfo=timezone.utc)
+def test_cancel_protection_counts_only_seller_fault_when_reasons_known(client, demo, kaspi_on, mock):
+    """К-37 (30.11): Kaspi отдаёт cancellationReason. Против порога 3 % — только отмены по вине продавца;
+    отмены покупателем, банком, «не забрал» — нет. Номер заказа в списке — как в кабинете Kaspi."""
+    _connect(client, demo)
+    now = datetime.now(timezone.utc)
+    mock.generate(10, now=now, days=3, state_cycle=["COMPLETED", "CANCELLED"], products=2)
+    reasons = ["MERCHANT_OUT_OF_STOCK", "BUYER_CANCELLATION_HIMSELF", "TIMEOUT_BUYER_PICKUP", "RFO_REJECTED",
+               "PRODUCT_OUT_OF_STOCK"]
+    cancelled = [o for o in mock.orders if o["attributes"]["state"] == "CANCELLED"]
+    for o, reason in zip(cancelled, reasons):
+        o["attributes"]["cancellationReason"] = reason
+    assert client.post(f"/v1/shops/{demo['shop_id']}/kaspi/sync", headers=demo["headers"]).status_code == 200
+    with DbSession(engine) as db:  # демо-заказы магазина без причины — убираем, чтобы проверить ветку «причины известны»
+        from app.models import Order as _O
+        for o in db.query(_O).filter(_O.shop_id == demo["shop_id"], _O.cancel_reason.is_(None),
+                                     _O.status == "cancelled").all():
+            db.delete(o)
+        db.commit()
+    cp = client.get(f"/v1/shops/{demo['shop_id']}/money", headers=demo["headers"]).json()["cancel_protection"]
+    assert cp["reasons_known"] is True
+    assert cp["all_cancelled_count"] == 5 and cp["cancelled_count"] == 2, cp
+    orders = client.get(f"/v1/shops/{demo['shop_id']}/orders?period=30d&limit=50", headers=demo["headers"]).json()
+    kaspi_numbers = {o["number"] for o in orders["items"] if o["number"].startswith("NKC")}
+    assert kaspi_numbers, "номер заказа должен быть номером из кабинета (attributes.code)"

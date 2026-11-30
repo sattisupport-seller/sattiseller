@@ -101,3 +101,19 @@ def test_backfill_completion_is_logged(client, demo, kaspi_on, mock, caplog):  #
     done = [rec.getMessage() for rec in caplog.records if "kaspi backfill done" in rec.getMessage()]
     assert done and done[-1].endswith("orders=120")
     assert all("token" not in m.lower() for m in done)
+
+
+def test_load_timing_uses_first_stage_marker():
+    """К-37 (30.11): первые цифры — по метке «first stage done» от последней «first load start» перед ней
+    (прежние сорвавшиеся попытки не считаются); «kaspi observed» в конце прохода на время не влияет."""
+    import scripts.kaspi_watch as kw
+
+    log = "\n".join([
+        "2026-11-30 12:51:19,000 INFO httpx HTTP Request: GET https://kaspi.kz/shop/api/v2/orders?x \"HTTP/1.1 406\"",
+        "2026-11-30 13:03:00,000 INFO satti.kaspi kaspi first load start shop=abc",
+        "2026-11-30 13:08:30,000 INFO satti.kaspi kaspi first stage done shop=abc orders=243",
+        "2026-11-30 13:28:00,000 INFO satti.kaspi kaspi backfill done shop=abc orders=936",
+        "2026-11-30 13:28:01,000 INFO satti.kaspi kaspi observed shop=abc fields=[]",
+    ])
+    t = kw.load_timing(log)
+    assert t["first_numbers"] == 330 and t["full_load"] == 25 * 60

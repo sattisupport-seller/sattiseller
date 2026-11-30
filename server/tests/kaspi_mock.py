@@ -29,10 +29,20 @@ _WIRE = {  # исход в тестах -> (status, state) в ответе Kaspi
 }
 
 
+def kaspi_code_of(order_id: str) -> str:
+    """К-37 (реальный магазин 30.11): номер заказа в кабинете (attributes.code) отличается от id в API.
+    В имитации — «N» + id, чтобы тесты ловили путаницу id и номера."""
+    return "N" + order_id
+
+
 def _wire(order: dict) -> dict:
     attrs = order.get("attributes", {})
+    attrs = {**attrs, "code": attrs.get("code", kaspi_code_of(str(order["id"])))}
+    # К-37: на реальном Kaspi признак возврата на склад — внутри kaspiDelivery (тесты пишут его наверх)
+    if "returnedToWarehouse" in attrs and "kaspiDelivery" not in attrs:
+        attrs["kaspiDelivery"] = {"returnedToWarehouse": attrs.pop("returnedToWarehouse")}
     if "status" in attrs or attrs.get("state") not in _WIRE:
-        return order  # тест задал форму сам
+        return {**order, "attributes": attrs}  # тест задал форму сам
     status, stage = _WIRE[attrs["state"]]
     return {**order, "attributes": {**attrs, "status": status, "state": stage}}
 
@@ -59,6 +69,9 @@ class MockKaspi:
     chaos: float = 0.0
     chaos_seed: int = 7
     chaos_seen: dict = field(default_factory=dict)
+    # К-37: как у реального Kaspi — позиция содержит offer.code (артикул продавца). False — старая форма без offer
+    # (артикул только через orderentries → masterproducts → merchantProduct).
+    with_offer: bool = True
 
     def generate(self, count: int, *, now: datetime, days: int = 60, state_cycle=None, products: int | None = None) -> None:
         """Создаёт count заказов, равномерно за последние days дней. Товары — K0..K{products-1}."""
@@ -133,7 +146,9 @@ class MockKaspi:
             rows = self.entries.get(m.group(1), [])
             data = [{"type": "orderentries", "id": r["id"],
                      "attributes": {"quantity": r["qty"], "basePrice": r["basePrice"],
-                                    "category": {"code": "C1", "title": "Посуда для кухни"}},
+                                    "category": {"code": "C1", "title": "Посуда для кухни"},
+                                    **({"offer": {"code": f"K{r['idx']}", "name": f"Товар K{r['idx']} из кабинета"}}
+                                       if self.with_offer else {})},
                      "relationships": {"product": {"links": {"related": f"/orderentries/{r['id']}/product"}},
                                        "deliveryPointOfService": {"data": {"type": "pointofservices", "id": "PP1"}}}}
                     for r in rows]
@@ -147,6 +162,12 @@ class MockKaspi:
             idx = m.group(1)[1:]
             return self._json({"data": {"type": "merchantproducts", "id": f"MP{idx}",
                                         "attributes": {"code": f"K{idx}", "name": f"Товар K{idx} из кабинета"}}})
+        m = re.search(r"/orders/([^/]+)$", path)
+        if m:  # К-37: один заказ по id (GET orders/{id})
+            found = [_wire(o) for o in self.orders if o["id"] == m.group(1)]
+            if not found:
+                return httpx.Response(404, json={"errors": [{"title": "Some error occurred when calling the api"}]})
+            return self._json({"data": found[0]})
         if not path.endswith("/" + kaspi_client.ORDERS_PATH):
             return httpx.Response(404, json={"error": "not found"})
         q = request.url.params
@@ -154,9 +175,9 @@ class MockKaspi:
             self.list_requests += 1
             if self.fail_list_from is not None and self.list_requests >= self.fail_list_from:
                 return httpx.Response(500, json={"error": "down"})
-        if "filter[orders][code]" in q:  # заказ по номеру (К-19)
+        if "filter[orders][code]" in q:  # заказ по номеру из кабинета (attributes.code), как у реального Kaspi
             code = q["filter[orders][code]"]
-            return self._json({"data": [_wire(o) for o in self.orders if o["id"] == code]})
+            return self._json({"data": [_wire(o) for o in self.orders if _wire(o)["attributes"]["code"] == code]})
         since = int(q.get("filter[orders][creationDate][$ge]", "0"))
         until = q.get("filter[orders][creationDate][$le]")
         if self.max_period_ms is not None:

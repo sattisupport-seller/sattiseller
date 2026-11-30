@@ -24,6 +24,14 @@ from .reports import (SALE_STATUSES, ItemFact, ShopData, local_day, product_stat
 
 LEAK_MARGIN_BP = 300  # «около нуля»: маржа не больше 3 %
 CANCEL_LIMIT_BP = 300  # порог Kaspi: отмены по вине продавца — меньше 3 %
+# К-37 (30.11, реальный магазин): Kaspi отдаёт причину отмены (cancellationReason). По вине продавца — «нет в наличии»
+# (MERCHANT_OUT_OF_STOCK, PRODUCT_OUT_OF_STOCK) и любые MERCHANT_…; покупатель, банк (RFO_REJECTED), «не забрал»,
+# технический сбой — не по вине продавца. Допущение: сверить с показателем отмен в кабинете Kaspi.
+SELLER_CANCEL_REASONS = frozenset({"MERCHANT_OUT_OF_STOCK", "PRODUCT_OUT_OF_STOCK"})
+
+
+def is_seller_cancel(reason: str | None) -> bool:
+    return bool(reason) and (reason in SELLER_CANCEL_REASONS or reason.startswith("MERCHANT_"))
 MAX_LEAKS = 20
 MAX_HINTS = 10
 
@@ -112,7 +120,12 @@ def money_insights(db: DbSession, data: ShopData, facts: list[ItemFact], now: da
 
     # защита от отмен
     orders = [o for o in data.orders if period.start <= local_day(o.created_at, data.tz) <= period.end]
-    cancelled = sum(1 for o in orders if o.status == "cancelled")
+    cancelled_orders = [o for o in orders if o.status == "cancelled"]
+    all_cancelled = len(cancelled_orders)
+    # причины известны (реальный Kaspi) — против порога считаем только отмены по вине продавца
+    reasons_known = bool(cancelled_orders) and all(getattr(o, "cancel_reason", None) for o in cancelled_orders)
+    cancelled = (sum(1 for o in cancelled_orders if is_seller_cancel(o.cancel_reason)) if reasons_known
+                 else all_cancelled)
     share = round_half_up_div(cancelled * 10_000, len(orders)) if orders else 0
     states = stock_states(db, shop, now)
     protected = sorted((st for st in states.values() if st.delisted or st.for_sale <= 0), key=lambda st: st.name)
@@ -136,12 +149,17 @@ def money_insights(db: DbSession, data: ShopData, facts: list[ItemFact], now: da
             "orders_count": len(orders),
             "sold_orders_count": sold_orders,
             "cancelled_count": cancelled,
+            "all_cancelled_count": all_cancelled,
+            "reasons_known": reasons_known,
             "cancel_share_bp": share,
             "kaspi_limit_bp": CANCEL_LIMIT_BP,
-            "note": "Здесь все отмены, включая отмены покупателем: причину отмены Kaspi в заказе не передаёт. "
-                    "Kaspi считает только отмены по вине продавца (например, «нет в наличии»); ваш показатель — "
-                    "в кабинете Kaspi. "
-                    "Порог Kaspi — меньше 3 %, иначе ограничения вплоть до отключения.",
+            "note": (f"Считаем только отмены по вине продавца (нет в наличии): {cancelled} из {all_cancelled} отмен. "
+                     "Отмены покупателем, банком и «не забрал» сюда не входят. Точный показатель — в кабинете Kaspi. "
+                     "Порог Kaspi — меньше 3 %, иначе ограничения вплоть до отключения." if reasons_known else
+                     "Здесь все отмены, включая отмены покупателем: причина отмены известна не по всем заказам. "
+                     "Kaspi считает только отмены по вине продавца (например, «нет в наличии»); ваш показатель — "
+                     "в кабинете Kaspi. "
+                     "Порог Kaspi — меньше 3 %, иначе ограничения вплоть до отключения."),
         },
         "time_saving": {"ai_card": True, "reply_templates": True},
     }

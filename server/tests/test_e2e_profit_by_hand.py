@@ -21,7 +21,8 @@ T = 100  # тиынов в тенге
 def _order(mock, code, created, state, rows, credit=False, seller_delivery=None, to_warehouse=None):
     ms = int(created.timestamp() * 1000)
     mock.entries[code] = rows
-    attrs = {"state": state, "creationDate": ms, "completionDate": ms + DAY_MS,
+    # номер в кабинете (attributes.code) = id: в сверке Kaspi Pay тесты пишут его в выгрузку
+    attrs = {"state": state, "code": code, "creationDate": ms, "completionDate": ms + DAY_MS,
              "paymentMode": "PAY_WITH_CREDIT" if credit else "PREPAID"}
     if seller_delivery is not None:
         attrs["deliveryCostForSeller"] = seller_delivery

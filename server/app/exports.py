@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from .models import (
+    order_display_number,
     AIConversation,
     AITurn,
     CommissionPreset,
@@ -201,13 +202,13 @@ def _shop_workbook(db: DbSession, shops: list[Shop]) -> bytes:
         for o in db.scalars(select(Order).where(Order.shop_id == shop.id)).all():
             for item in o.items:
                 p = pmap.get(item.product_id)
-                orders.append([shop.name, o.number, o.status, o.created_at.isoformat(),
+                orders.append([shop.name, order_display_number(o), o.status, o.created_at.isoformat(),
                                o.completed_at.isoformat() if o.completed_at else "",
                                p.sku if p else "", item.qty, _money(item.unit_price_minor),
                                _money(item.buyer_delivery_minor),
                                None if item.commission_rate_bp is None else Decimal(item.commission_rate_bp).scaleb(-2)])
                 for r in item.returns:
-                    returns.append([shop.name, o.number, p.sku if p else "", r.returned_qty,
+                    returns.append([shop.name, order_display_number(o), p.sku if p else "", r.returned_qty,
                                     r.confirmed_at.isoformat(), _money(r.refund_minor),
                                     _money(r.commission_returned_minor), _money(r.delivery_returned_minor),
                                     _money(r.reverse_delivery_minor),

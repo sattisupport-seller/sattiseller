@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from .errors import ApiError
 from .imports import ParsedFile
-from .models import KaspiPayRow, Shop
+from .models import KaspiPayRow, Shop, order_display_number
 from .money import apply_bp
 from .reports import SALE_STATUSES, base_for
 
@@ -162,7 +162,8 @@ def _ours(db: DbSession, shop: Shop) -> dict[str, dict[str, int | None]]:
             else:
                 commission += apply_bp(gross, rate)  # ставка позиции — с НДС, как удерживает Kaspi
             delivery += it.buyer_delivery_minor or 0
-        out[o.number] = {"amount": amount, "commission": commission if commission_known else None,
+        # К-37: в выгрузке Kaspi Pay — номер заказа как в кабинете (attributes.code), а не id заказа в API
+        out[order_display_number(o)] = {"amount": amount, "commission": commission if commission_known else None,
                          "delivery": delivery}
     return out
 

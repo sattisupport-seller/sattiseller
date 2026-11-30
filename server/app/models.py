@@ -181,8 +181,18 @@ class Order(Base):
     # К-33 А4: когда заказ передан в Kaspi Доставку. Отмена после передачи — товар «едет обратно»: Kaspi остаток
     # не возвращает, у нас он вернётся только после подтверждения продавца «забрал» (гид Kaspi q3694).
     in_delivery_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # К-37 (30.11, реальный магазин): `number` — id заказа в API Kaspi (для запросов); номер, который продавец видит
+    # в кабинете Kaspi и в выгрузке Kaspi Pay, — `attributes.code`. Причина отмены — `cancellationReason`.
+    kaspi_code: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    cancel_reason: Mapped[str | None] = mapped_column(String(60), nullable=True)
 
     items: Mapped[list["OrderItem"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+
+
+def order_display_number(order) -> str:
+    """К-37: номер заказа для продавца — как в кабинете Kaspi (для демо и старых записей — `number`).
+    Работает и с Order, и со строкой отчёта (SimpleNamespace из колонок таблицы)."""
+    return getattr(order, "kaspi_code", None) or order.number
 
 
 class OrderItem(Base):
