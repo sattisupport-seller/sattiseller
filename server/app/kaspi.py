@@ -405,6 +405,9 @@ def _apply_page(db: DbSession, shop: Shop, orders: list[KaspiOrder], products: d
             updated += 1
         if order.completed_at is None and status in ("completed", "returned"):
             order.completed_at = completed_at or now
+        elif completed_at is not None and status in ("completed", "returned") \
+                and _aware(order.completed_at) != completed_at:
+            order.completed_at = completed_at  # К-37: дата выдачи от Kaspi главнее времени, когда мы увидели «выдан»
         if force_refresh or _needs_refresh(order, status, now, status_changed):
             if _reconcile(db, shop, order, _lines(client, ko.code), products, now, ko.seller_delivery, ko.credit):
                 items_changed += 1

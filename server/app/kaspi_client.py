@@ -78,7 +78,9 @@ class KaspiOrder:
 def parse_order(item: dict) -> KaspiOrder:
     """Разбор заказа из списка. Позиции приходят отдельным запросом (см. KaspiClient.order_entries)."""
     attrs = item.get("attributes", {})
-    completed = attrs.get("completedDate")
+    # К-37 (30.11, реальный магазин): Kaspi отдаёт дату выдачи в `completionDate`; раньше читалось `completedDate` —
+    # его нет, и дата выдачи всех заказов становилась временем синхронизации (все продажи — «сегодня»)
+    completed = attrs.get("completionDate", attrs.get("completedDate"))
     raw_delivery = attrs.get("deliveryCostForSeller")
     seller_delivery = None
     if raw_delivery is not None:

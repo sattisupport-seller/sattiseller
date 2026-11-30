@@ -562,7 +562,7 @@ def _order_dates(mock, code, created_days_ago, delivered_days_ago):
     for o in mock.orders:
         if o["id"] == code:
             o["attributes"]["creationDate"] = int((now - timedelta(days=created_days_ago)).timestamp() * 1000)
-            o["attributes"]["completedDate"] = int((now - timedelta(days=delivered_days_ago)).timestamp() * 1000)
+            o["attributes"]["completionDate"] = int((now - timedelta(days=delivered_days_ago)).timestamp() * 1000)
             o["attributes"]["state"] = "COMPLETED"
             return
     raise KeyError(code)
@@ -625,7 +625,7 @@ def test_undelivered_order_is_tracked_regardless_of_creation_date(client, demo, 
     for o in mock.orders:
         if o["id"] == code:
             o["attributes"]["state"] = "ACCEPTED_BY_MERCHANT"
-            o["attributes"]["completedDate"] = None
+            o["attributes"]["completionDate"] = None
     total_before = sum(r["qty"] for r in mock.entries[code])
     _sync_and_open_refresh(client, demo, mock)
     old_qty = mock.entries[code][0]["qty"]
@@ -835,3 +835,38 @@ def test_entry_product_survives_404_everywhere():
     client = KaspiClient("t", transport=httpx.MockTransport(lambda r: httpx.Response(404, text="{}")), min_interval=0)
     assert client.entry_product("E1") == (None, None)
     client.close()
+
+
+def test_parse_order_reads_completion_date():
+    """К-37 (30.11): Kaspi отдаёт дату выдачи в completionDate (на реальном магазине); completedDate — запасной."""
+    from app.kaspi_client import parse_order
+
+    base = {"id": "A", "attributes": {"status": "COMPLETED", "creationDate": 1_000}}
+    assert parse_order({**base, "attributes": {**base["attributes"], "completionDate": 5_000}}).completed_ms == 5_000
+    assert parse_order({**base, "attributes": {**base["attributes"], "completedDate": 6_000}}).completed_ms == 6_000
+    assert parse_order(base).completed_ms is None
+
+
+def test_resync_fixes_completed_at_from_kaspi():
+    """К-37: заказ, у которого дата выдачи была временем синхронизации, получает настоящую дату Kaspi при обновлении."""
+    from datetime import datetime, timezone
+
+    from app.kaspi import _apply_page, _aware
+    from app.kaspi_client import KaspiOrder
+    from app.models import Order
+
+    sync_time = datetime(2026, 11, 30, 7, 3, tzinfo=timezone.utc)
+    real_ms = int(datetime(2026, 10, 1, 9, 0, tzinfo=timezone.utc).timestamp() * 1000)
+    order = Order(id="o1", shop_id="s", number="K1", status="completed",
+                  created_at=datetime(2026, 9, 30, tzinfo=timezone.utc), completed_at=sync_time)
+    import app.kaspi as k
+
+    orig_existing, orig_refresh = k._existing_orders, k._needs_refresh
+    k._existing_orders = lambda db, shop_id, codes: {"K1": order}
+    k._needs_refresh = lambda *a, **kw: False
+    try:
+        ko = KaspiOrder(code="K1", state="COMPLETED", created_ms=real_ms - 86_400_000, completed_ms=real_ms, entries=[])
+        _apply_page(None, type("S", (), {"id": "s"})(), [ko], {}, sync_time, client=None)
+    finally:
+        k._existing_orders, k._needs_refresh = orig_existing, orig_refresh
+    assert _aware(order.completed_at) == datetime(2026, 10, 1, 9, 0, tzinfo=timezone.utc)

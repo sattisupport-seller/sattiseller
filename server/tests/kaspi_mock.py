@@ -78,7 +78,7 @@ class MockKaspi:
             self.orders.append({
                 "id": code, "type": "orders",
                 "attributes": {"state": state, "creationDate": created,
-                               "completedDate": created + DAY_MS if state in ("COMPLETED", "RETURNED") else None,
+                               "completionDate": created + DAY_MS if state in ("COMPLETED", "RETURNED") else None,
                                "paymentMode": "PAY_WITH_CREDIT" if i % 4 == 1 else "PREPAID",
                                **({"deliveryCostForSeller": 500} if i % 3 == 0 else {})},
                 "relationships": {"entries": {"links": {"related": f"/orders/{code}/entries"}}},
@@ -88,8 +88,8 @@ class MockKaspi:
         for o in self.orders:
             if o["id"] == code:
                 o["attributes"]["state"] = state
-                if state in ("COMPLETED", "RETURNED") and o["attributes"]["completedDate"] is None:
-                    o["attributes"]["completedDate"] = o["attributes"]["creationDate"] + DAY_MS
+                if state in ("COMPLETED", "RETURNED") and o["attributes"]["completionDate"] is None:
+                    o["attributes"]["completionDate"] = o["attributes"]["creationDate"] + DAY_MS
                 return
         raise KeyError(code)
 

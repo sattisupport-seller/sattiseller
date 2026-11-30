@@ -31,7 +31,7 @@ from tests.test_store_billing import _apple_notice, _verify, stores  # noqa: F40
 def _order(mock, code, created, state, rows, to_warehouse=None):
     ms = int(created.timestamp() * 1000)
     mock.entries[code] = rows
-    attrs = {"state": state, "creationDate": ms, "completedDate": ms + DAY_MS, "paymentMode": "PREPAID"}
+    attrs = {"state": state, "creationDate": ms, "completionDate": ms + DAY_MS, "paymentMode": "PREPAID"}
     if to_warehouse is not None:
         attrs["returnedToWarehouse"] = to_warehouse
     mock.orders.append({"id": code, "type": "orders", "attributes": attrs,

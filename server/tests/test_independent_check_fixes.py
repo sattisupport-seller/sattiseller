@@ -23,7 +23,7 @@ def _client(mock):
 def _order(mock, code, created, state, rows, credit=False, to_warehouse=None):
     ms = int(created.timestamp() * 1000)
     mock.entries[code] = rows
-    attrs = {"state": state, "creationDate": ms, "completedDate": ms + DAY_MS,
+    attrs = {"state": state, "creationDate": ms, "completionDate": ms + DAY_MS,
              "paymentMode": "PAY_WITH_CREDIT" if credit else "PREPAID"}
     if to_warehouse is not None:
         attrs["returnedToWarehouse"] = to_warehouse

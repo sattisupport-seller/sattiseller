@@ -17,7 +17,7 @@ NS = f"{{{SELLER_NS}}}"
 def _order(km, code, *, sku_idx=0, qty=1, state="ACCEPTED_BY_MERCHANT", handed_over=False, ago_h=0):
     created = int((datetime.now(timezone.utc) - timedelta(hours=ago_h)).timestamp() * 1000)
     km.entries[code] = [{"id": f"E{code}", "idx": sku_idx, "qty": qty, "basePrice": 5000}]
-    attrs = {"state": state, "creationDate": created, "completedDate": None, "paymentMode": "PREPAID"}
+    attrs = {"state": state, "creationDate": created, "completionDate": None, "paymentMode": "PREPAID"}
     if handed_over:
         attrs["courierTransmissionDate"] = created + 3_600_000  # К-34: атрибут заказа по документации Kaspi
     km.orders.append({"id": code, "type": "orders", "attributes": attrs,
@@ -52,7 +52,7 @@ def _inventory(client, demo, pid, qty):
 def _setup(client, demo, km, stores=("S-100",)):
     _connect(client, demo)
     _order(km, "A-0", ago_h=48, state="COMPLETED")  # первая продажа — товар K0 появляется у нас
-    _set(km, "A-0", completedDate=int(datetime.now(timezone.utc).timestamp() * 1000) - DAY_MS)
+    _set(km, "A-0", completionDate=int(datetime.now(timezone.utc).timestamp() * 1000) - DAY_MS)
     _sync(client, demo)
     _import(client, demo, _seller_xml([("K0", "Товар 0", 5000), ("K1", "Товар 1", 3000)]))
     if stores:
