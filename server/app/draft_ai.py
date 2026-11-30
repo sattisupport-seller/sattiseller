@@ -49,6 +49,47 @@ SYSTEM = (
 )
 
 
+# К-37 (30.11, реальный продавец): «Карточка по фото» дважды ушла в шаблон — «модель вернула не JSON».
+# У claude-haiku-5-5 размышление включено по умолчанию и тратит тот же max_tokens (было 1200): ответ мог не успеть
+# начаться (stop_reason=max_tokens). Теперь: запас по токенам, effort=low (задача простая), для карточки — JSON-схема
+# (output_config.format: ответ гарантированно JSON по схеме), отказ модели (stop_reason=refusal) — отдельной причиной.
+DRAFT_MAX_TOKENS = 8000
+REPLY_MAX_TOKENS = 4000
+DRAFT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "titles": {"type": "array", "items": {"type": "string"}},
+        "description": {"type": "string"},
+        "characteristics": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "value": {"type": "string"}},
+            "required": ["name", "value"],
+            "additionalProperties": False,
+        }},
+    },
+    "required": ["titles", "description", "characteristics"],
+    "additionalProperties": False,
+}
+
+
+def _answer_text(data: dict, kind: str) -> str:
+    """Текст ответа модели. Отказ и обрыв по лимиту — понятной причиной; в журнал — только причина остановки."""
+    stop = data.get("stop_reason")
+    text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+    if stop == "refusal":
+        category = (data.get("stop_details") or {}).get("category")
+        log.warning("%s: модель отказала (category=%s)", kind, category)
+        raise DraftFallback("модель отказала")
+    if stop == "max_tokens":
+        log.warning("%s: ответ обрезан по лимиту токенов (output_tokens=%s)", kind,
+                    (data.get("usage") or {}).get("output_tokens"))
+        raise DraftFallback("ответ обрезан")
+    if not text.strip():
+        log.warning("%s: пустой ответ (stop_reason=%s)", kind, stop)
+        raise DraftFallback("пустой ответ")
+    return text
+
+
 class DraftFallback(Exception):
     """Живой черновик не получен или не прошёл проверку: вызывающий код отдаёт шаблон."""
 
@@ -135,25 +176,34 @@ def check_draft(obj: dict, facts: str) -> dict:
             value = "Уточнить"
         chars.append({"name": row["name"].strip()[:60], "value": value})
 
+    # К-37 (30.11): слово «оригинал/гарантия/сертифицирован/подлинный», которого нет в фактах, — как с числами:
+    # убираем только строку характеристики («Гарантия: Уточнить») или предложение описания, а не весь ответ.
+    lowered_facts = facts.lower()
+
+    def _has_claim(text: str) -> bool:
+        return any(c.lower() not in lowered_facts for c in FORBIDDEN_CLAIMS.findall(text))
+
+    chars = [c for c in chars if not _has_claim(c["name"] + " " + c["value"])]
+
     # К-22 п.4 (решение координатора): число, которого нет в фактах, не отдаёт весь ответ в шаблон.
     # В описании убираем только предложение с этим числом; название с таким числом берём из шаблона.
     # Шаблон целиком — только если ответ не разобран или после проверки пуст.
     sentences = [x for x in SENTENCE_SPLIT.split(description.strip()) if x.strip()]
-    kept = [x for x in sentences if not _has_unknown_number(x)]
+    kept = [x for x in sentences if not _has_unknown_number(x) and not _has_claim(x)]
     if not kept:
         raise DraftFallback("описание пустое после проверки чисел")
     description = " ".join(kept)
-    if any(_has_unknown_number(t) for t in titles):
+    if any(_has_unknown_number(t) or _has_claim(t) for t in titles):
         from .ai import product_draft  # отложенный импорт: ai.py большой и тянет отчёты
 
         template = product_draft(facts, "ru", 0)["titles"]
-        titles = [template[i % len(template)] if _has_unknown_number(t) else t for i, t in enumerate(titles)]
+        titles = [template[i % len(template)] if _has_unknown_number(t) or _has_claim(t) else t
+                  for i, t in enumerate(titles)]
 
     everything = " ".join([*titles, description, *(c["name"] + " " + c["value"] for c in chars)])
     if LINK.search(everything) or contains_pii(everything):
         raise DraftFallback("контакты или ссылки в ответе")
-    lowered_facts = facts.lower()
-    for claim in FORBIDDEN_CLAIMS.findall(everything):
+    for claim in FORBIDDEN_CLAIMS.findall(everything):  # страховка: после чистки выше сюда не доходит
         if claim.lower() not in lowered_facts:
             raise DraftFallback("выдуманное утверждение (оригинал, гарантия)")
     if any(ch in KK_LETTERS for ch in everything.lower()):
@@ -168,8 +218,9 @@ def live_draft(facts: str, photos: list[bytes], transport=None) -> LiveResult:
     masked = mask_text(facts)
     blocks = _image_blocks(photos)
     content: list[dict] = [*blocks, {"type": "text", "text": f"Факты продавца:\n{masked}\n\nФото приложены выше, если есть."}]
-    body = {"model": settings.ai_model, "max_tokens": 1200, "system": SYSTEM,
-            "messages": [{"role": "user", "content": content}]}
+    body = {"model": settings.ai_model, "max_tokens": DRAFT_MAX_TOKENS, "system": SYSTEM,
+            "messages": [{"role": "user", "content": content}],
+            "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": DRAFT_SCHEMA}}}
     try:
         with httpx.Client(timeout=60.0, transport=transport) as http:
             resp = http.post(MODEL_URL, json=body, headers={
@@ -181,7 +232,7 @@ def live_draft(facts: str, photos: list[bytes], transport=None) -> LiveResult:
         log.warning("draft provider error %s", resp.status_code)  # без текста фактов
         raise DraftFallback(f"ошибка модели {resp.status_code}")
     data = resp.json()
-    text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+    text = _answer_text(data, "product draft")
     usage = data.get("usage", {})
     draft = check_draft(_extract_json(text), masked)
     return LiveResult(draft=draft, tin=int(usage.get("input_tokens", 0)), tout=int(usage.get("output_tokens", 0)),
@@ -234,7 +285,7 @@ def live_reply(question: str, tone: str, transport=None) -> LiveResult:
     """Ответ покупателю живой моделью. Вопрос уже замаскирован. Бросает DraftFallback при любой проблеме."""
     if not settings.anthropic_api_key:
         raise DraftFallback("нет ключа")
-    body = {"model": settings.ai_model, "max_tokens": 400,
+    body = {"model": settings.ai_model, "max_tokens": REPLY_MAX_TOKENS, "output_config": {"effort": "low"},
             "system": REPLY_SYSTEM + "\n" + TONE_HINT.get(tone, TONE_HINT["polite"]),
             "messages": [{"role": "user", "content": f"Вопрос или отзыв покупателя:\n{question}"}]}
     try:
@@ -248,7 +299,7 @@ def live_reply(question: str, tone: str, transport=None) -> LiveResult:
         log.warning("reply provider error %s", resp.status_code)  # без текста вопроса
         raise DraftFallback(f"ошибка модели {resp.status_code}")
     data = resp.json()
-    text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+    text = _answer_text(data, "reply draft")
     usage = data.get("usage", {})
     reply = check_reply(text, question)
     return LiveResult(draft={"reply": reply}, tin=int(usage.get("input_tokens", 0)),

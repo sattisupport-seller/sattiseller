@@ -77,10 +77,22 @@ def test_check_rejects_links_and_contacts():
         draft_ai.check_draft(_good(description="Звоните +7 777 123 45 67"), FACTS)
 
 
-def test_check_rejects_invented_guarantee_and_originality():
-    # без чисел: число проверяется раньше, и здесь проверяем именно утверждения
-    with pytest.raises(draft_ai.DraftFallback, match="выдуманное"):
+def test_check_never_shows_invented_guarantee_and_originality():
+    # без чисел: число проверяется раньше, и здесь проверяем именно утверждения.
+    # К-37 (30.11): выдуманное утверждение не отдаёт весь ответ в шаблон — убирается только его предложение,
+    # строка характеристики и название; если от описания ничего не осталось — шаблон.
+    with pytest.raises(draft_ai.DraftFallback, match="описание пустое"):
         draft_ai.check_draft(_good(description="Оригинал, гарантия продавца."), FACTS)
+    out = draft_ai.check_draft(_good(
+        titles=["Термокружка оригинал", "Термокружка с крышкой", "Термокружка для кофе"],
+        description="Термокружка из нержавеющей стали. Гарантия 1 год от производителя. Подходит для кофе.",
+        characteristics=[{"name": "Материал", "value": "нержавеющая сталь"},
+                         {"name": "Гарантия", "value": "Уточнить"},
+                         {"name": "Подлинность", "value": "Оригинал"}]), FACTS)
+    text = " ".join([*out["titles"], out["description"], *(c["name"] + c["value"] for c in out["characteristics"])])
+    assert not draft_ai.FORBIDDEN_CLAIMS.search(text), text
+    assert out["characteristics"] == [{"name": "Материал", "value": "нержавеющая сталь"}]
+    assert "Подходит для кофе" in out["description"] and len(out["titles"]) == 3
 
 
 def test_check_accepts_claim_that_is_in_facts():
@@ -213,3 +225,42 @@ def test_endpoint_works_without_separate_consent(client, demo, live_on, monkeypa
     monkeypatch.setattr(settings, "anthropic_api_key", "")
     r = _draft(client, demo)
     assert r.status_code == 201, r.text
+
+
+def test_live_draft_sends_schema_and_low_effort_and_handles_refusal_and_cutoff():
+    """К-37 (30.11): у реального продавца «Карточка по фото» дважды ушла в шаблон («модель вернула не JSON»).
+    Запрос: JSON-схема ответа (output_config.format), effort=low, запас по токенам (размышление тратит тот же лимит).
+    Отказ модели и обрыв по лимиту — понятные причины, а не «не JSON»."""
+    import json as _json
+
+    import httpx
+
+    from app.config import settings
+
+    seen = {}
+
+    def answer(stop, content):
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen["body"] = _json.loads(request.content)
+            return httpx.Response(200, json={"content": content, "stop_reason": stop, "usage": {"output_tokens": 5}})
+        return httpx.MockTransport(handler)
+
+    old = settings.anthropic_api_key
+    settings.anthropic_api_key = "test-key"
+    try:
+        good = _json.dumps(_good(), ensure_ascii=False)
+        r = draft_ai.live_draft(FACTS, [], transport=answer("end_turn", [{"type": "text", "text": good}]))
+        assert r.draft["titles"]
+        body = seen["body"]
+        assert body["max_tokens"] >= 4000
+        assert body["output_config"]["effort"] == "low"
+        assert body["output_config"]["format"]["type"] == "json_schema"
+        assert set(body["output_config"]["format"]["schema"]["required"]) == {"titles", "description", "characteristics"}
+        with pytest.raises(draft_ai.DraftFallback, match="отказала"):
+            draft_ai.live_draft(FACTS, [], transport=answer("refusal", []))
+        with pytest.raises(draft_ai.DraftFallback, match="обрезан"):
+            draft_ai.live_draft(FACTS, [], transport=answer("max_tokens", [{"type": "text", "text": "{\"titles\": ["}]))
+        with pytest.raises(draft_ai.DraftFallback, match="отказала"):
+            draft_ai.live_reply("доставка долго", "polite", transport=answer("refusal", []))
+    finally:
+        settings.anthropic_api_key = old
