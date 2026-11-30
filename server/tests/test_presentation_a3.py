@@ -137,3 +137,33 @@ def test_meeting_preparation_path(client, env, monkeypatch):  # noqa: F811
     assert client.post(f"/v1/shops/{s2}/kaspi/sync", headers=h2).status_code == 200
     r = _presentation(client, admin, number, True)
     assert r.status_code == 200 and r.json()["presentation"]["stock_examples"] >= 1
+
+
+def test_example_cost_follows_price_by_month(client, env, monkeypatch):  # noqa: F811
+    """К-37 (30.11, реальный магазин): цена товара с одним артикулом менялась 499 ₸ → 149 000 ₸. Пример себестоимости
+    считается от цены месяца продажи — дешёвые продажи прошлых месяцев не уходят в огромный минус."""
+    from datetime import timedelta
+
+    from tests.test_e2e_profit_by_hand import _order
+
+    monkeypatch.setattr(settings, "billing_enforced", False)
+    headers, shop_id = _seller(client, "pres-price@example.com")
+    assert _connect(client, headers, shop_id).status_code == 201
+    now = datetime.now(timezone.utc)
+    for i in range(6):  # 70 дней назад — дешёвый, последние дни — дорогой, артикул один (idx 0)
+        _order(env, f"OLD-{i}", now - timedelta(days=70 - i), "COMPLETED",
+               [{"id": f"EO{i}", "idx": 0, "qty": 1, "basePrice": 499}])
+        _order(env, f"NEW-{i}", now - timedelta(days=5 - i % 3), "COMPLETED",
+               [{"id": f"EN{i}", "idx": 0, "qty": 1, "basePrice": 149_000}])
+    assert client.post(f"/v1/shops/{shop_id}/kaspi/sync", headers=headers).status_code == 200
+    assert client.post(f"/v1/shops/{shop_id}/commissions", headers=headers,
+                       json={"category": "Посуда для кухни", "rate_percent": "12,5"}).status_code == 201
+    assert _presentation(client, _admin(client), _number(client, headers), True).status_code == 200
+    with DbSession(engine) as db:
+        versions = db.scalars(select(ProductCostVersion).where(ProductCostVersion.shop_id == shop_id)).all()
+    assert len(versions) >= 2 and {v.source for v in versions} == {"example"}
+    ov = client.get(f"/v1/shops/{shop_id}/overview?period=90d", headers=headers).json()["kpi"]
+    sales = ov["net_sales_minor"]
+    # пример 60 % от цены месяца: прибыль до комиссии/налога ≈ 40 % продаж, а не минус от дешёвых продаж
+    assert ov["profit_minor"] is not None and ov["profit_minor"] > 0, ov
+    assert ov["profit_minor"] < sales * 0.41

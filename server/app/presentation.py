@@ -6,7 +6,9 @@
 - Пример остатков: запас примерно на 30 дней продаж; у нескольких самых продаваемых товаров — 0–1 шт.,
   чтобы показать автоснятие. Пишется как инвентаризация с пометкой example=True.
 - Пример себестоимости: одно число «≈ N % от цены» (по умолчанию 60 %), меняется прямо на встрече.
-  Пишется как версия затрат source="example".
+  Пишется как версии затрат source="example" — по месяцу продажи: N % от средней цены товара в этом месяце.
+  К-37 (30.11, реальный магазин): у товара с одним артикулом цена менялась 499 ₸ → 149 000 ₸ (продавец переделал
+  карточку); одна цифра от средней за 90 дней давала дешёвым продажам себестоимость 35 000 ₸ и огромный «убыток».
 - Свои цифры продавца всегда главнее: пример ставится только товарам без своих остатков / затрат, а более поздняя
   запись продавца перекрывает пример (последняя инвентаризация и последняя версия затрат).
 - В его магазине Kaspi ничего не меняется: прайс-лист в режиме презентации не отдаётся (api.kaspi_price_list),
@@ -16,13 +18,15 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session as DbSession
 
 from . import reportcache
 from .models import Order, OrderItem, Product, ProductCostVersion, ProductStock, Shop, StockMovement
+from .reports import local_day
 
 STOCK_DAYS = 30  # пример остатка — запас примерно на 30 дней продаж
 PRICE_DAYS = 90  # средняя цена — по продажам за 90 дней
@@ -55,6 +59,44 @@ def _sales(db: DbSession, shop_id: str, now: datetime) -> tuple[dict[str, int], 
     return dict(sold30), avg_price
 
 
+def _monthly_prices(db: DbSession, shop: Shop, now: datetime) -> dict[str, list[tuple[date, int]]]:
+    """Средняя цена единицы товара по месяцам продажи (за 90 дней), месяцы по порядку. День продажи — как в отчётах:
+    дата выдачи по поясу магазина, иначе дата заказа. Отмены не считаются."""
+    tz = ZoneInfo(shop.timezone or "Asia/Almaty")
+    since = now - timedelta(days=PRICE_DAYS)
+    money: dict[tuple[str, date], int] = defaultdict(int)
+    units: dict[tuple[str, date], int] = defaultdict(int)
+    rows = db.execute(
+        select(OrderItem.product_id, OrderItem.qty, OrderItem.unit_price_minor, Order.created_at, Order.completed_at)
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(OrderItem.shop_id == shop.id, Order.status != "cancelled", Order.created_at >= since)
+    ).all()
+    for pid, qty, price, created, completed in rows:
+        day = local_day(completed or created, tz)
+        key = (pid, day.replace(day=1))
+        money[key] += price * qty
+        units[key] += qty
+    out: dict[str, list[tuple[date, int]]] = defaultdict(list)
+    for (pid, month), n in sorted(units.items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        if n > 0:
+            out[pid].append((month, money[(pid, month)] // n))
+    return dict(out)
+
+
+def _add_cost_examples(db: DbSession, shop: Shop, now: datetime, pct: int, skip: set[str]) -> int:
+    """Версии-примеры себестоимости по месяцам: первая — на всю историю (effective_from=None), следующие — с 1-го
+    числа месяца. Товарам из skip (свои затраты продавца) примеры не ставятся. Возвращает число товаров."""
+    n = 0
+    for pid, months in _monthly_prices(db, shop, now).items():
+        if pid in skip:
+            continue
+        for i, (month, price) in enumerate(months):
+            db.add(ProductCostVersion(shop_id=shop.id, product_id=pid, purchase_minor=_example_cost(price, pct),
+                                      effective_from=None if i == 0 else month, source=EXAMPLE))
+        n += 1
+    return n
+
+
 def _example_cost(avg_price_minor: int, pct: int) -> int:
     """Себестоимость-пример: pct % от средней цены, округлено до целого тенге."""
     return (avg_price_minor * pct + 5_000) // 10_000 * 100
@@ -69,7 +111,7 @@ def apply_examples(db: DbSession, shop: Shop, now: datetime) -> dict:
         ProductCostVersion.shop_id == shop.id, ProductCostVersion.cancelled.is_(False))).all())
     own_stock = set(db.scalars(select(StockMovement.product_id).where(StockMovement.shop_id == shop.id)).all())
     own_stock |= set(db.scalars(select(ProductStock.product_id).where(ProductStock.shop_id == shop.id)).all())
-    sold30, avg_price = _sales(db, shop.id, now)
+    sold30, _avg_price = _sales(db, shop.id, now)
 
     stock_targets = [p for p in products if p.id not in own_stock]
     top = sorted((p for p in stock_targets if sold30.get(p.id, 0) > 0), key=lambda p: (-sold30[p.id], p.sku))
@@ -83,14 +125,9 @@ def apply_examples(db: DbSession, shop: Shop, now: datetime) -> dict:
                              example=True))
         stock_n += 1
 
-    cost_n = 0
     pct = shop.example_cost_pct or DEFAULT_COST_PCT
-    for p in products:
-        if p.id in own_cost or p.id not in avg_price:
-            continue  # свои затраты продавца или цена неизвестна (нет продаж за 90 дней)
-        db.add(ProductCostVersion(shop_id=shop.id, product_id=p.id, purchase_minor=_example_cost(avg_price[p.id], pct),
-                                  effective_from=None, source=EXAMPLE))
-        cost_n += 1
+    # свои затраты продавца главнее; товар без продаж за 90 дней — цена неизвестна, примера нет
+    cost_n = _add_cost_examples(db, shop, now, pct, own_cost)
     db.flush()
     reportcache.invalidate(shop.id)
     return {"stock_examples": stock_n, "cost_examples": cost_n, "low_stock_products": len(low), "cost_pct": pct}
@@ -101,13 +138,13 @@ def set_cost_pct(db: DbSession, shop: Shop, pct: int, now: datetime) -> dict:
     if not MIN_COST_PCT <= pct <= MAX_COST_PCT:
         raise ValueError(f"процент от {MIN_COST_PCT} до {MAX_COST_PCT}")
     shop.example_cost_pct = pct
-    _sold30, avg_price = _sales(db, shop.id, now)
-    n = 0
-    for v in db.scalars(select(ProductCostVersion).where(ProductCostVersion.shop_id == shop.id,
-                                                         ProductCostVersion.source == EXAMPLE)).all():
-        if v.product_id in avg_price:
-            v.purchase_minor = _example_cost(avg_price[v.product_id], pct)
-            n += 1
+    # пересоздаём только примеры себестоимости (и только тем товарам, где пример уже был); остатки не трогаем
+    had_example = set(db.scalars(select(ProductCostVersion.product_id).where(
+        ProductCostVersion.shop_id == shop.id, ProductCostVersion.source == EXAMPLE)).all())
+    db.execute(delete(ProductCostVersion).where(ProductCostVersion.shop_id == shop.id,
+                                                ProductCostVersion.source == EXAMPLE))
+    all_products = set(db.scalars(select(Product.id).where(Product.shop_id == shop.id)).all())
+    n = _add_cost_examples(db, shop, now, pct, all_products - had_example)
     db.flush()
     reportcache.invalidate(shop.id)
     return {"cost_pct": pct, "cost_examples": n}
