@@ -14,6 +14,7 @@ from decimal import Decimal
 import logging
 import threading
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from fractions import Fraction
@@ -411,8 +412,11 @@ def metrics_for(facts: list[ItemFact], orders: list[Order], tz: ZoneInfo, period
     return m
 
 
-def expenses_in(expenses: list[ExpenseEntry], period: Period) -> dict[str, int]:
-    """Расходы магазина, распределённые по дням пропорционально; остаток округления — на последний день."""
+def expenses_in(expenses: list[ExpenseEntry], period: Period,
+                net_sales_for: Callable[[Period], int] | None = None) -> dict[str, int]:
+    """Расходы магазина, распределённые по дням пропорционально; остаток округления — на последний день.
+    К-37: расход «% от оборота» — процент от чистых продаж за дни пересечения периодов (net_sales_for);
+    отрицательные продажи (возвратов больше) расходом не считаются."""
     out = {"ads": 0, "other": 0}
     for e in expenses:
         total_days = (e.period_end - e.period_start).days + 1
@@ -423,9 +427,19 @@ def expenses_in(expenses: list[ExpenseEntry], period: Period) -> dict[str, int]:
         overlap_days = (overlap_end - overlap_start).days + 1
         if total_days <= 0:
             continue
+        pct = getattr(e, "percent_bp", None)
+        if pct is not None:
+            sales = net_sales_for(Period(overlap_start, overlap_end)) if net_sales_for else 0
+            out[e.kind] = out.get(e.kind, 0) + round_half_up_div(max(sales, 0) * pct, 10_000)
+            continue
         share = round_half_up_div(e.amount_minor * overlap_days, total_days)
         out[e.kind] = out.get(e.kind, 0) + share
     return out
+
+
+def sales_for(data: ShopData, facts: list[ItemFact]) -> Callable[[Period], int]:
+    """Чистые продажи за период — для расходов «% от оборота» (К-37)."""
+    return lambda p: metrics_for(facts, data.orders, data.tz, p).net_sales
 
 
 # ---------- товары ----------
@@ -558,7 +572,7 @@ def overview(data: ShopData, facts: list[ItemFact], period: Period, now: datetim
 
 def profit_breakdown(data: ShopData, facts: list[ItemFact], period: Period) -> dict:
     m = metrics_for(facts, data.orders, data.tz, period)
-    exp = expenses_in(data.expenses, period)
+    exp = expenses_in(data.expenses, period, sales_for(data, facts))
     landed_net = m.landed_c - m.recovered_c
     comm_net = m.commission_c - m.comm_returned_c
     del_net = m.delivery_c + m.extra_delivery_c
@@ -760,9 +774,23 @@ def product_detail(data: ShopData, facts: list[ItemFact], product: Product, peri
     done = [f for f in sold_in if f.complete]
     if done:
         units = sum(f.qty for f in done)
+        # К-37 (30.11, владелец): «в экономике одной продажи должна минусоваться упаковка» — она и вычиталась
+        # (в составе себестоимости), но была скрыта в строке «Закупка и доставка до склада». Теперь — отдельно.
+        pack = other = 0
+        for f in done:
+            v = active_cost(versions, f.sale_day or f.created_day)
+            if v is not None:
+                pack += v.packaging_minor * f.qty
+                other += v.other_minor * f.qty
+        landed_u = round_half_up_div(sum(f.landed or 0 for f in done), units)
+        pack_u = round_half_up_div(pack, units)
+        other_u = round_half_up_div(other, units)
         econ = {
             "avg_price_minor": round_half_up_div(sum(f.gross for f in done), units),
-            "landed_minor": round_half_up_div(sum(f.landed or 0 for f in done), units),
+            "landed_minor": landed_u,
+            "purchase_delivery_minor": landed_u - pack_u - other_u,  # вместе с двумя ниже — ровно landed
+            "packaging_minor": pack_u,
+            "other_cost_minor": other_u,
             "commission_bp": round_half_up_div(sum(f.commission or 0 for f in done) * 10_000,
                                                sum(f.gross for f in done)),
             "commission_minor": round_half_up_div(sum(f.commission or 0 for f in done), units),
@@ -935,8 +963,8 @@ def explain_profit_change(data: ShopData, facts: list[ItemFact], a: Period, b: P
 
     m_a = metrics_for(facts, data.orders, data.tz, a)
     m_b = metrics_for(facts, data.orders, data.tz, b)
-    expA = expenses_in(data.expenses, a)
-    expB = expenses_in(data.expenses, b)
+    expA = expenses_in(data.expenses, a, sales_for(data, facts))
+    expB = expenses_in(data.expenses, b, sales_for(data, facts))
     store_exp_change = -((expB["ads"] + expB["other"]) - (expA["ads"] + expA["other"]))
     outside_change = outside_b - outside_a
     profit_a = m_a.profit - expA["ads"] - expA["other"]

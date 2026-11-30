@@ -159,6 +159,9 @@ class ProductRowOut(BaseModel):
 class EconomicsOut(BaseModel):
     avg_price_minor: int
     landed_minor: int
+    purchase_delivery_minor: int = 0  # К-37: закупка + доставка до склада
+    packaging_minor: int = 0  # К-37: упаковка на единицу
+    other_cost_minor: int = 0  # К-37: прочие затраты на единицу
     commission_bp: int
     commission_minor: int
     delivery_minor: int
@@ -334,7 +337,8 @@ class MissingCostsOut(BaseModel):
 class ExpenseOut(BaseModel):
     id: str
     kind: str
-    amount_minor: int
+    amount_minor: int  # для «% от оборота» — сумма по продажам за период расхода
+    percent_bp: int | None = None  # К-37: расход в процентах от оборота
     period_start: str
     period_end: str
 

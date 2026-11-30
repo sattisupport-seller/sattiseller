@@ -266,7 +266,7 @@ export function useExpenses(shopId: string | null) {
 export function useSaveExpense(shopId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { kind: 'ads' | 'other'; amount: string; period_start: string; period_end: string }) =>
+    mutationFn: (body: { kind: 'ads' | 'other'; amount?: string; percent?: string; period_start: string; period_end: string }) =>
       request<{ id: string }>(`/shops/${shopId}/expenses`, { method: 'POST', body }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['expenses', shopId] });

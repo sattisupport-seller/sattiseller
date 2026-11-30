@@ -32,7 +32,7 @@ beforeEach(() => mockSave.mockClear());
 test('пустая или неверная сумма не сохраняется', async () => {
   await renderExpenses();
   await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
-  expect(await screen.findByText(/сумм|Сумм|число|Введите/)).toBeTruthy();
+  expect(await screen.findByText('Укажите закупочную цену')).toBeTruthy();  // сообщение об ошибке суммы (cost.invalid)
   expect(mockSave).not.toHaveBeenCalled();
 });
 
@@ -45,4 +45,20 @@ test('сумма с пробелами и запятой сохраняется 
   expect(payload.kind).toBe('ads');
   expect(payload.amount).toBe('12500.50');
   expect(payload.period_start <= payload.period_end).toBe(true);
+});
+
+test('К-37: реклама в процентах от оборота — уходит полем percent, неверный процент не сохраняется', async () => {
+  await renderExpenses();
+  await fireEvent.press(screen.getByText('% от оборота'));
+  await fireEvent.changeText(screen.getByLabelText('Процент от оборота'), '150');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  expect(await screen.findByText(/Процент от 0 до 100/)).toBeTruthy();
+  expect(mockSave).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText('Процент от оборота'), '2,5');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+  const payload = mockSave.mock.calls[0][0] as { kind: string; amount?: string; percent?: string };
+  expect(payload.kind).toBe('ads');
+  expect(payload.percent).toBe('2.5');
+  expect(payload.amount).toBeUndefined();
 });

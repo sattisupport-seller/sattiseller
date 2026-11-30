@@ -975,8 +975,23 @@
             "title": "Landed Minor",
             "type": "integer"
           },
+          "other_cost_minor": {
+            "default": 0,
+            "title": "Other Cost Minor",
+            "type": "integer"
+          },
+          "packaging_minor": {
+            "default": 0,
+            "title": "Packaging Minor",
+            "type": "integer"
+          },
           "profit_per_unit_minor": {
             "title": "Profit Per Unit Minor",
+            "type": "integer"
+          },
+          "purchase_delivery_minor": {
+            "default": 0,
+            "title": "Purchase Delivery Minor",
             "type": "integer"
           },
           "tax_minor": {
@@ -1050,8 +1065,15 @@
       "ExpenseIn": {
         "properties": {
           "amount": {
-            "title": "Amount",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
           },
           "kind": {
             "enum": [
@@ -1060,6 +1082,17 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
           },
           "period_end": {
             "format": "date",
@@ -1074,7 +1107,6 @@
         },
         "required": [
           "kind",
-          "amount",
           "period_start",
           "period_end"
         ],
@@ -1094,6 +1126,17 @@
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "percent_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Bp"
           },
           "period_end": {
             "title": "Period End",

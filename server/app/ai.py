@@ -35,6 +35,7 @@ from .reports import (
     build_facts,
     explain_profit_change,
     expenses_in,
+    sales_for,
     load_shop,
     local_day,
     metrics_for,
@@ -240,7 +241,7 @@ def execute_tool(name: str, args: dict, tools: Tools, facts: list[Fact]) -> dict
     if name == "get_cost_breakdown":
         p = _period_arg(tools, args.get("period"))
         m = _metrics(tools, p)
-        exp = expenses_in(tools.data.expenses, p)
+        exp = expenses_in(tools.data.expenses, p, sales_for(tools.data, tools.facts))
         return {"period": _mk(facts, "period", "text", _fmt_period(p)),
                 "commission": _mk(facts, "commission", "money", m.commission_c),
                 "delivery": _mk(facts, "delivery", "money", m.delivery_c),

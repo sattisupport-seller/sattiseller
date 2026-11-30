@@ -2199,8 +2199,23 @@ export interface components {
             delivery_minor: number;
             /** Landed Minor */
             landed_minor: number;
+            /**
+             * Other Cost Minor
+             * @default 0
+             */
+            other_cost_minor: number;
+            /**
+             * Packaging Minor
+             * @default 0
+             */
+            packaging_minor: number;
             /** Profit Per Unit Minor */
             profit_per_unit_minor: number;
+            /**
+             * Purchase Delivery Minor
+             * @default 0
+             */
+            purchase_delivery_minor: number;
             /** Tax Minor */
             tax_minor?: number | null;
         };
@@ -2222,12 +2237,14 @@ export interface components {
         /** ExpenseIn */
         ExpenseIn: {
             /** Amount */
-            amount: string;
+            amount?: string | null;
             /**
              * Kind
              * @enum {string}
              */
             kind: "ads" | "other";
+            /** Percent */
+            percent?: string | null;
             /**
              * Period End
              * Format: date
@@ -2247,6 +2264,8 @@ export interface components {
             id: string;
             /** Kind */
             kind: string;
+            /** Percent Bp */
+            percent_bp?: number | null;
             /** Period End */
             period_end: string;
             /** Period Start */

@@ -93,7 +93,14 @@ export default function ProductScreen() {
         <Section title={t('productDetail.economy')}>
           <Card style={{ gap: spacing.sm }}>
             <Line label={t('productDetail.avgPrice')} value={formatMoney(data.economics.avg_price_minor)} />
-            <Line label={t('productDetail.landed')} value={formatMoney(-data.economics.landed_minor)} />
+            {/* К-37: упаковка и прочие затраты — отдельными строками (вычитались и раньше, но были скрыты в «Закупке») */}
+            <Line label={t('productDetail.landed')} value={formatMoney(-(data.economics.purchase_delivery_minor ?? data.economics.landed_minor))} />
+            {data.economics.packaging_minor ? (
+              <Line label={t('productDetail.packaging')} value={formatMoney(-data.economics.packaging_minor)} />
+            ) : null}
+            {data.economics.other_cost_minor ? (
+              <Line label={t('productDetail.otherCost')} value={formatMoney(-data.economics.other_cost_minor)} />
+            ) : null}
             <Line label={t('productDetail.commission', { pct: formatPercentBp(data.economics.commission_bp) })} value={formatMoney(-data.economics.commission_minor)} />
             <Line label={t('productDetail.delivery')} value={formatMoney(-data.economics.delivery_minor)} />
             {data.economics.tax_minor != null ? (

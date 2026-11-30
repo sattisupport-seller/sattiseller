@@ -1473,9 +1473,20 @@ def tax_set(shop_id: str, body: TaxIn, principal: Principal = Depends(get_princi
 
 class ExpenseIn(BaseModel):
     kind: Literal["ads", "other"]
-    amount: str
+    amount: str | None = None
+    percent: str | None = None  # К-37: «% от оборота» вместо суммы (например, «5» или «2,5»)
     period_start: date
     period_end: date
+
+
+def _percent_bp(raw: str) -> int:
+    try:
+        pct = Decimal(raw.replace(",", ".").replace("%", "").strip())
+    except InvalidOperation as exc:
+        raise ApiError(422, "validation", "Укажите процент от оборота.") from exc
+    if pct <= 0 or pct > 100 or (pct * 100) != (pct * 100).to_integral_value():
+        raise ApiError(422, "validation", "Процент от 0 до 100, не больше двух знаков после запятой.")
+    return int(pct * 100)
 
 
 @api.get("/shops/{shop_id}/expenses", tags=["расходы"], response_model=ExpensesOut)
@@ -1483,9 +1494,19 @@ def expenses_list(shop_id: str, principal: Principal = Depends(get_principal),
                   db: DbSession = Depends(get_session)) -> dict:
     shop = shop_for(db, principal, shop_id)
     rows = db.scalars(select(ExpenseEntry).where(ExpenseEntry.shop_id == shop.id)).all()
-    return {"items": [{"id": r.id, "kind": r.kind, "amount_minor": r.amount_minor,
-                       "period_start": r.period_start.isoformat(), "period_end": r.period_end.isoformat()}
-                      for r in rows]}
+    sales = None
+    if any(r.percent_bp is not None for r in rows):  # К-37: сумма «% от оборота» — по продажам за период расхода
+        from .reports import Period, expenses_in, sales_for
+        data, facts = base_for(db, shop)
+        sales = sales_for(data, facts)
+    items = []
+    for r in rows:
+        amount = r.amount_minor
+        if r.percent_bp is not None:
+            amount = expenses_in([r], Period(r.period_start, r.period_end), sales)[r.kind]
+        items.append({"id": r.id, "kind": r.kind, "amount_minor": amount, "percent_bp": r.percent_bp,
+                      "period_start": r.period_start.isoformat(), "period_end": r.period_end.isoformat()})
+    return {"items": items}
 
 
 @api.post("/shops/{shop_id}/expenses", status_code=201, tags=["расходы"])
@@ -1494,8 +1515,11 @@ def expenses_create(shop_id: str, body: ExpenseIn, principal: Principal = Depend
     shop = shop_for(db, principal, shop_id)
     if body.period_end < body.period_start:
         raise ApiError(422, "validation", "Конец периода раньше начала.")
-    e = ExpenseEntry(shop_id=shop.id, kind=body.kind, amount_minor=_minor(body.amount),
-                     period_start=body.period_start, period_end=body.period_end, source="manual")
+    if (body.amount is None) == (body.percent is None):
+        raise ApiError(422, "validation", "Укажите сумму или процент от оборота.")
+    percent_bp = _percent_bp(body.percent) if body.percent is not None else None
+    e = ExpenseEntry(shop_id=shop.id, kind=body.kind, amount_minor=_minor(body.amount) if body.amount is not None else 0,
+                     percent_bp=percent_bp, period_start=body.period_start, period_end=body.period_end, source="manual")
     db.add(e)
     db.commit()
     reportcache.invalidate(shop.id)  # AUD-12: данные отчётов изменились

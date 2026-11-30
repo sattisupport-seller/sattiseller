@@ -228,6 +228,9 @@ class ExpenseEntry(Base):
     shop_id: Mapped[str] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), index=True)
     kind: Mapped[str] = mapped_column(String(16))  # ads | other
     amount_minor: Mapped[int] = mapped_column(BigInteger)
+    # К-37 (30.11, просьба владельца): расход «% от оборота» — доля чистых продаж за дни периода (базисные пункты).
+    # Задан — amount_minor не используется (0), сумма считается в отчёте по продажам за пересечение периодов.
+    percent_bp: Mapped[int | None] = mapped_column(Integer, nullable=True)
     period_start: Mapped[date] = mapped_column(Date)
     period_end: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(16), default="manual")
