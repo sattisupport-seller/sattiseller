@@ -802,3 +802,36 @@ def test_kaspi_unexpected_status_is_logged_and_raised(caplog):
     client.close()
     assert "406" in caplog.text and "Not Acceptable" in caplog.text
     assert "secret-token" not in caplog.text
+
+
+def test_entry_product_survives_404_on_merchant_product():
+    """К-37 (30.11): у части товаров Kaspi отвечает 404 на masterproducts/{id}/merchantProduct —
+    загрузка не падает, код товара строится из id товара Kaspi (одна строка на товар), название — из masterproducts."""
+    import httpx
+
+    from app.kaspi_client import KaspiClient
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path.endswith("/orderentries/E1/product") or path.endswith("/orderentries/E2/product"):
+            return httpx.Response(200, json={"data": {"id": "M1", "type": "masterproducts"}})
+        if path.endswith("/masterproducts/M1/merchantProduct"):
+            return httpx.Response(404, json={"errors": [{"title": "Some error occurred when calling the api"}]})
+        if path.endswith("/masterproducts/M1"):
+            return httpx.Response(200, json={"data": {"id": "M1", "attributes": {"name": "Стакан 400 мл"}}})
+        return httpx.Response(500)
+
+    client = KaspiClient("t", transport=httpx.MockTransport(handler), min_interval=0)
+    assert client.entry_product("E1") == ("KM-M1", "Стакан 400 мл")
+    assert client.entry_product("E2") == ("KM-M1", "Стакан 400 мл")
+    client.close()
+
+
+def test_entry_product_survives_404_everywhere():
+    import httpx
+
+    from app.kaspi_client import KaspiClient
+
+    client = KaspiClient("t", transport=httpx.MockTransport(lambda r: httpx.Response(404, text="{}")), min_interval=0)
+    assert client.entry_product("E1") == (None, None)
+    client.close()

@@ -48,6 +48,10 @@ class KaspiUnavailable(KaspiError):
     """Kaspi не отвечает или отвечает ошибками после всех повторов."""
 
 
+class KaspiNotFound(KaspiError):
+    """404 на запрос одной записи (К-37: у части товаров Kaspi нет merchantProduct) — не повод останавливать загрузку."""
+
+
 @dataclass
 class OrderEntry:
     """Позиция заказа по документации Kaspi (сверка 22.11): у позиции нет артикула продавца.
@@ -189,6 +193,8 @@ class KaspiClient:
                 continue
             # К-37: текст ответа Kaspi — в журнал (без ключа; данных покупателей в ответах об ошибке нет), иначе не понять причину
             log.warning("Kaspi HTTP %s на %s: %s", resp.status_code, path, " ".join(resp.text[:300].split()))
+            if resp.status_code == 404:
+                raise KaspiNotFound("HTTP 404")
             raise KaspiError(f"HTTP {resp.status_code}")
         assert last is not None
         raise last
@@ -335,16 +341,28 @@ class KaspiClient:
         if entry_id in self._sku_by_entry:
             return self._sku_by_entry[entry_id]
         sku = name = None
-        product = self._get(f"orderentries/{entry_id}/product", {}).get("data") or {}
+        # К-37 (30.11, реальный магазин): у части товаров Kaspi отвечает 404 на merchantProduct — позиция остаётся
+        # без артикула (попадёт в «не настроенные» по названию), загрузка не останавливается.
+        try:
+            product = self._get(f"orderentries/{entry_id}/product", {}).get("data") or {}
+        except KaspiNotFound:
+            product = {}
         master_id = product.get("id")
         if master_id:
             if master_id not in self._sku_by_master:
-                mp = self._get(f"masterproducts/{master_id}/merchantProduct", {}).get("data") or {}
+                try:
+                    mp = self._get(f"masterproducts/{master_id}/merchantProduct", {}).get("data") or {}
+                except KaspiNotFound:
+                    mp = {}
                 attrs = mp.get("attributes") or {}
-                code = str(attrs.get("code") or "") or None
+                # без артикула продавца — код из товара Kaspi: продажи одного товара собираются в одну строку
+                code = str(attrs.get("code") or "") or f"KM-{master_id}"[:64]
                 title = str(attrs.get("name") or "").strip() or None
                 if title is None:
-                    master = self._get(f"masterproducts/{master_id}", {}).get("data") or {}
+                    try:
+                        master = self._get(f"masterproducts/{master_id}", {}).get("data") or {}
+                    except KaspiNotFound:
+                        master = {}
                     title = str((master.get("attributes") or {}).get("name") or "").strip() or None
                 self._sku_by_master[master_id] = (code, title)
             sku, name = self._sku_by_master[master_id]

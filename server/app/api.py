@@ -2185,6 +2185,10 @@ def kaspi_sync_now(shop_id: str, principal: Principal = Depends(get_principal), 
         raise ApiError(422, "kaspi_token_rejected", "Kaspi не принимает ключ. Подключите магазин заново.") from exc
     except KaspiUnavailable as exc:
         raise ApiError(503, "kaspi_unavailable", "Kaspi сейчас недоступен. Попробуйте позже.") from exc
+    except KaspiError as exc:
+        # К-37: другой ответ Kaspi — понятная ошибка вместо 500; ответ Kaspi — в журнале
+        raise ApiError(502, "kaspi_bad_response",
+                       f"Kaspi ответил неожиданно ({exc}). Мы уже видим ошибку и разбираемся.") from exc
     finally:
         if client is not None:
             client.close()
