@@ -63,7 +63,6 @@ def load_timing(text: str) -> dict[str, float | None]:
         found = times(pred)
         return found[0] if found else None
 
-    done = first_of(lambda ln: "kaspi backfill done" in ln)
     first = first_of(lambda ln: "kaspi first stage done" in ln)
     if first is not None:
         # начало — последняя метка «first load start» до первых цифр (прежние попытки могли сорваться)
@@ -74,6 +73,8 @@ def load_timing(text: str) -> dict[str, float | None]:
         first = first_of(lambda ln: "kaspi observed" in ln)
     if start is None:
         return {"first_numbers": None, "full_load": None}
+    # конец догрузки — первый после этого начала (в журнале бывает несколько проходов)
+    done = next((t for t in times(lambda ln: "kaspi backfill done" in ln) if t >= start), None)
     return {
         "first_numbers": (first - start).total_seconds() if first else None,
         "full_load": (done - start).total_seconds() if done else None,

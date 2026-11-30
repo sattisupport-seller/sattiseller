@@ -110,6 +110,8 @@ def test_load_timing_uses_first_stage_marker():
 
     log = "\n".join([
         "2026-11-30 12:51:19,000 INFO httpx HTTP Request: GET https://kaspi.kz/shop/api/v2/orders?x \"HTTP/1.1 406\"",
+        "2026-11-30 12:58:00,000 INFO satti.kaspi kaspi first load start shop=abc",
+        "2026-11-30 13:00:00,000 INFO satti.kaspi kaspi backfill done shop=old orders=1",
         "2026-11-30 13:03:00,000 INFO satti.kaspi kaspi first load start shop=abc",
         "2026-11-30 13:08:30,000 INFO satti.kaspi kaspi first stage done shop=abc orders=243",
         "2026-11-30 13:28:00,000 INFO satti.kaspi kaspi backfill done shop=abc orders=936",
