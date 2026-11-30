@@ -9,12 +9,13 @@ $outbox = $null
 if (Test-Path $envFile) {
     foreach ($raw in Get-Content $envFile -Encoding UTF8) {
         $line = $raw.TrimStart([char]0xFEFF)
-        if ($line -match "^SATTI_OUTBOX_DIR=(.+)$") { $outbox = $Matches[1].Trim().Trim('"') }
+        # значение — до комментария «# …» (в .env пустое значение с комментарием: «SATTI_OUTBOX_DIR=   # папка…»)
+        if ($line -match "^SATTI_OUTBOX_DIR=([^#]*)") { $v = $Matches[1].Trim().Trim('"'); if ($v) { $outbox = $v } }
     }
     if (-not $outbox) {
         foreach ($raw in Get-Content $envFile -Encoding UTF8) {
             $line = $raw.TrimStart([char]0xFEFF)
-            if ($line -match "^SATTI_DATA_DIR=(.+)$") { $outbox = Join-Path $Matches[1].Trim().Trim('"') "outbox" }
+            if ($line -match "^SATTI_DATA_DIR=([^#]*)") { $v = $Matches[1].Trim().Trim('"'); if ($v) { $outbox = Join-Path $v "outbox" } }
         }
     }
 }
