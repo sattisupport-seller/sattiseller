@@ -1463,6 +1463,12 @@ def tax_set(shop_id: str, body: TaxIn, principal: Principal = Depends(get_princi
         if pct < 0 or pct > 30 or (pct * 10) != (pct * 10).to_integral_value():
             raise ApiError(422, "validation", "Ставка от 0 до 30% с одним знаком после запятой.")
         rate_bp = int(pct * 100)
+    # К-37 (30.11): у реального продавца одна и та же ставка записалась дважды за 10 с (двойное нажатие).
+    # Та же ставка с той же датой, что и последняя запись, — ничего не меняет: возвращаем последнюю.
+    last = db.scalar(select(TaxRate).where(TaxRate.shop_id == shop.id)
+                     .order_by(TaxRate.created_at.desc(), TaxRate.id.desc()).limit(1))
+    if last is not None and last.rate_bp == rate_bp and last.effective_from == body.effective_from:
+        return _tax_row(last)
     row = TaxRate(shop_id=shop.id, rate_bp=rate_bp, effective_from=body.effective_from)
     db.add(row)
     db.commit()

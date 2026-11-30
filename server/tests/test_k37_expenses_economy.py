@@ -68,3 +68,16 @@ def test_product_economics_shows_packaging_and_other_separately(client, demo):
     assert econ["packaging_minor"] > 0 and econ["other_cost_minor"] > 0
     assert econ["purchase_delivery_minor"] + econ["packaging_minor"] + econ["other_cost_minor"] == econ["landed_minor"]
     assert econ["profit_per_unit_minor"] <= (econ["avg_price_minor"] - econ["landed_minor"])  # упаковка вычтена
+
+
+def test_same_tax_rate_twice_is_saved_once(client, demo):
+    """К-37 (30.11): двойное нажатие «Сохранить» на экране «Налог» не создаёт вторую одинаковую запись."""
+    sid, h = demo["shop_id"], demo["headers"]
+    before = len(client.get(f"/v1/shops/{sid}/tax", headers=h).json()["items"])
+    for _ in range(2):
+        assert client.post(f"/v1/shops/{sid}/tax", headers=h, json={"enabled": True, "rate_percent": "3"}).status_code == 201
+    hist = client.get(f"/v1/shops/{sid}/tax", headers=h).json()["items"]
+    assert len(hist) == before + 1
+    assert client.post(f"/v1/shops/{sid}/tax", headers=h, json={"enabled": True, "rate_percent": "4"}).status_code == 201
+    assert client.post(f"/v1/shops/{sid}/tax", headers=h, json={"enabled": True, "rate_percent": "3"}).status_code == 201
+    assert len(client.get(f"/v1/shops/{sid}/tax", headers=h).json()["items"]) == before + 3  # 3 → 4 → 3 — смены

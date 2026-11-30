@@ -217,8 +217,11 @@ def _shop_workbook(db: DbSession, shops: list[Shop]) -> bytes:
             commissions.append([shop.name, c.category, Decimal(c.rate_bp).scaleb(-2),
                                 c.effective_from.isoformat() if c.effective_from else "", c.source])
         for e in db.scalars(select(ExpenseEntry).where(ExpenseEntry.shop_id == shop.id)).all():
-            expenses.append([shop.name, e.kind, _money(e.amount_minor), e.period_start.isoformat(),
-                             e.period_end.isoformat()])
+            # К-37: расход «% от оборота» — процент в своей колонке, сумма пустая (зависит от продаж за период)
+            pct = getattr(e, "percent_bp", None)
+            expenses.append([shop.name, e.kind, None if pct is not None else _money(e.amount_minor),
+                             None if pct is None else Decimal(pct).scaleb(-2),
+                             e.period_start.isoformat(), e.period_end.isoformat()])
         for t in db.scalars(select(TaxRate).where(TaxRate.shop_id == shop.id)).all():
             taxes.append([shop.name, None if t.rate_bp is None else Decimal(t.rate_bp).scaleb(-2),
                           t.effective_from.isoformat() if t.effective_from else "",
@@ -236,7 +239,8 @@ def _shop_workbook(db: DbSession, shops: list[Shop]) -> bytes:
            returns, money_cols={5, 6, 7, 8})
     _sheet(wb, "Комиссии", ["Магазин", "Категория", "Ставка, %", "Действует с", "Источник"],
            commissions, percent_cols={2})
-    _sheet(wb, "Расходы", ["Магазин", "Вид", "Сумма, ₸", "С", "По"], expenses, money_cols={2})
+    _sheet(wb, "Расходы", ["Магазин", "Вид", "Сумма, ₸", "% от оборота", "С", "По"], expenses,
+           money_cols={2}, percent_cols={3})
     _sheet(wb, "Налог", ["Магазин", "Ставка, %", "Действует с", "Записано"], taxes, percent_cols={1})
     out = BytesIO()
     wb.save(out)

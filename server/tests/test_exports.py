@@ -81,3 +81,25 @@ def test_my_data_zip_contents_and_daily_limit(client):
 
     limited = client.get("/v1/me/export", headers=headers)
     assert limited.status_code == 429
+
+
+def test_my_data_expenses_sheet_keeps_percent_of_sales(client):
+    """К-37 (30.11): расход «% от оборота» в выгрузке данных — процент в своей колонке, а не «Сумма 0 ₸»."""
+    tokens = login(client, "exporter-pct@example.com")
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    from tests.conftest import confirm_age
+    confirm_age(client, headers)
+    shop_id = client.post("/v1/shops", headers=headers,
+                          json={"name": "Мой магазин", "timezone": "Asia/Almaty", "language": "ru"}).json()["id"]
+    for body in ({"kind": "ads", "percent": "2,5"}, {"kind": "other", "amount": "12000"}):
+        r = client.post(f"/v1/shops/{shop_id}/expenses", headers=headers,
+                        json={**body, "period_start": "2026-11-01", "period_end": "2026-11-30"})
+        assert r.status_code == 201, r.text
+    r = client.get("/v1/me/export", headers=headers)
+    assert r.status_code == 200, r.text
+    ws = load_workbook(io.BytesIO(zipfile.ZipFile(io.BytesIO(r.content)).read("shop.xlsx")))["Расходы"]
+    rows = list(ws.iter_rows(values_only=True))
+    assert rows[0] == ("Магазин", "Вид", "Сумма, ₸", "% от оборота", "С", "По")
+    by_kind = {row[1]: row for row in rows[1:]}
+    assert by_kind["ads"][2] is None and Decimal(str(by_kind["ads"][3])) == Decimal("25.00").scaleb(-1)
+    assert Decimal(str(by_kind["other"][2])) == Decimal("12000") and by_kind["other"][3] is None
