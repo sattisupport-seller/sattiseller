@@ -747,3 +747,22 @@ def test_main_scenario_first_day_connect_import_costs_profit_by_product(client, 
     known = [r_["profit_minor"] for r_ in items if r_["profit_minor"] is not None]
     assert known == sorted(known)
     assert known[0] < 0
+
+
+def test_kaspi_client_sends_own_user_agent():
+    """К-37 (30.11): Kaspi не отвечает на User-Agent httpx по умолчанию — клиент должен слать своё имя."""
+    import httpx
+
+    from app.kaspi_client import USER_AGENT, KaspiClient
+
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["ua"] = request.headers.get("user-agent")
+        return httpx.Response(200, json={"data": [], "meta": {"totalCount": 0}})
+
+    client = KaspiClient("t", transport=httpx.MockTransport(handler), min_interval=0)
+    client.list_orders(since_ms=0, page=0)
+    client.close()
+    assert seen["ua"] == USER_AGENT
+    assert "httpx" not in seen["ua"].lower()

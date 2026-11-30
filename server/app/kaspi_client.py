@@ -21,6 +21,9 @@ import httpx
 # --- UNVERIFIED: сверить с guide.kaspi.kz ---
 BASE_URL = "https://kaspi.kz/shop/api/v2"
 AUTH_HEADER = "X-Auth-Token"
+# К-37 (30.11, реальный магазин): Kaspi не отвечает вовсе (соединение висит до таймаута) на User-Agent по умолчанию
+# у httpx и curl; со своим именем клиента — ответ за ~0,3 с. Без этого «Проверяем ключ» зависал.
+USER_AGENT = "SattiSeller/1.0"
 ORDERS_PATH = "orders"
 PAGE_SIZE = 100
 MIN_INTERVAL_SECONDS = 0.25
@@ -136,7 +139,7 @@ class KaspiClient:
         self.last_point_id: str | None = None  # подсказка кода склада из связи позиции (deliveryPointOfService)
         self._sku_by_entry: dict[str, str | None] = {}
         self._sku_by_master: dict[str, str | None] = {}
-        self._http = httpx.Client(base_url=base_url, headers={AUTH_HEADER: token, "Accept": "application/json", "Content-Type": "application/vnd.api+json"},
+        self._http = httpx.Client(base_url=base_url, headers={AUTH_HEADER: token, "User-Agent": USER_AGENT, "Accept": "application/json", "Content-Type": "application/vnd.api+json"},
                                   timeout=30.0, transport=transport)
         self._min_interval = min_interval
         self._max_attempts = max_attempts
