@@ -766,3 +766,39 @@ def test_kaspi_client_sends_own_user_agent():
     client.close()
     assert seen["ua"] == USER_AGENT
     assert "httpx" not in seen["ua"].lower()
+
+
+def test_kaspi_client_accepts_json_api():
+    """К-37 (30.11): на Accept: application/json Kaspi отвечает 406 — просим application/vnd.api+json."""
+    import httpx
+
+    from app.kaspi_client import KaspiClient
+
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["accept"] = request.headers.get("accept")
+        return httpx.Response(200, json={"data": [], "meta": {"totalCount": 0}})
+
+    client = KaspiClient("t", transport=httpx.MockTransport(handler), min_interval=0)
+    client.list_orders(since_ms=0, page=0)
+    client.close()
+    assert seen["accept"] == "application/vnd.api+json"
+
+
+def test_kaspi_unexpected_status_is_logged_and_raised(caplog):
+    """К-37: неожиданный код Kaspi (406) — KaspiError и текст ответа в журнале (без ключа)."""
+    import httpx
+    import pytest
+
+    from app.kaspi_client import KaspiClient, KaspiError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(406, text='{"message": "Not Acceptable"}')
+
+    client = KaspiClient("secret-token", transport=httpx.MockTransport(handler), min_interval=0)
+    with caplog.at_level("WARNING"), pytest.raises(KaspiError):
+        client.list_orders(since_ms=0, page=0)
+    client.close()
+    assert "406" in caplog.text and "Not Acceptable" in caplog.text
+    assert "secret-token" not in caplog.text

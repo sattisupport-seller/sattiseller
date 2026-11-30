@@ -53,6 +53,7 @@ function errorText(e: unknown, t: ReturnType<typeof useI18n>['t']): string {
     if (e.code === 'kaspi_shop_taken') return t('kaspi.errShopTaken');
     if (e.code === 'kaspi_other_shop') return t('kaspi.errOtherShop');
     if (e.code === 'account_blocked') return e.message;
+    if (e.code === 'kaspi_bad_response') return e.message;  // К-37: неожиданный ответ Kaspi — текст сервера с кодом
   }
   return t('kaspi.errGeneric');
 }

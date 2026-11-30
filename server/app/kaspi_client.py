@@ -24,6 +24,9 @@ AUTH_HEADER = "X-Auth-Token"
 # К-37 (30.11, реальный магазин): Kaspi не отвечает вовсе (соединение висит до таймаута) на User-Agent по умолчанию
 # у httpx и curl; со своим именем клиента — ответ за ~0,3 с. Без этого «Проверяем ключ» зависал.
 USER_AGENT = "SattiSeller/1.0"
+# К-37 (30.11): на Accept: application/json Kaspi с настоящим ключом отвечает 406 Not Acceptable —
+# API отдаёт только JSON:API (application/vnd.api+json), как и Content-Type в примерах документации.
+ACCEPT = "application/vnd.api+json"
 ORDERS_PATH = "orders"
 PAGE_SIZE = 100
 MIN_INTERVAL_SECONDS = 0.25
@@ -139,7 +142,7 @@ class KaspiClient:
         self.last_point_id: str | None = None  # подсказка кода склада из связи позиции (deliveryPointOfService)
         self._sku_by_entry: dict[str, str | None] = {}
         self._sku_by_master: dict[str, str | None] = {}
-        self._http = httpx.Client(base_url=base_url, headers={AUTH_HEADER: token, "User-Agent": USER_AGENT, "Accept": "application/json", "Content-Type": "application/vnd.api+json"},
+        self._http = httpx.Client(base_url=base_url, headers={AUTH_HEADER: token, "User-Agent": USER_AGENT, "Accept": ACCEPT, "Content-Type": "application/vnd.api+json"},
                                   timeout=30.0, transport=transport)
         self._min_interval = min_interval
         self._max_attempts = max_attempts
@@ -184,6 +187,8 @@ class KaspiClient:
                 last = KaspiUnavailable(f"HTTP {resp.status_code}")
                 self._backoff(attempt, resp.headers.get("Retry-After"))
                 continue
+            # К-37: текст ответа Kaspi — в журнал (без ключа; данных покупателей в ответах об ошибке нет), иначе не понять причину
+            log.warning("Kaspi HTTP %s на %s: %s", resp.status_code, path, " ".join(resp.text[:300].split()))
             raise KaspiError(f"HTTP {resp.status_code}")
         assert last is not None
         raise last

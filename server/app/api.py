@@ -42,7 +42,7 @@ from .flags import is_enabled, require_ai
 from . import analytics as analytics_service
 from . import kaspi as kaspi_service
 from . import presentation as presentation_service
-from .kaspi_client import KaspiAuthError, KaspiClient, KaspiUnavailable
+from .kaspi_client import KaspiAuthError, KaspiClient, KaspiError, KaspiUnavailable
 from .errors import ApiError, pick_lang
 from .imports import (
     FIELDS,
@@ -2083,6 +2083,11 @@ def kaspi_connect(shop_id: str, body: KaspiConnectIn, principal: Principal = Dep
     except KaspiUnavailable as exc:
         analytics_service.record(db, "kaspi_connect_failed", now)
         raise ApiError(503, "kaspi_unavailable", "Kaspi сейчас недоступен. Попробуйте позже.") from exc
+    except KaspiError as exc:
+        # К-37: другой ответ Kaspi (например, 406) — понятная ошибка вместо «не удалось выполнить действие»; код — в журнале
+        analytics_service.record(db, "kaspi_connect_failed", now)
+        raise ApiError(502, "kaspi_bad_response",
+                       f"Kaspi ответил на проверку ключа неожиданно ({exc}). Мы уже видим ошибку и разбираемся.") from exc
     finally:
         client.close()
     analytics_service.record(db, "kaspi_connect_succeeded", now)
