@@ -87,8 +87,13 @@ $serverCmd = $extraEnv + "`$env:DATABASE_URL='sqlite:///$($db -replace '\\','/')
 Start-Process powershell -ArgumentList "-NoExit", "-Command", $serverCmd -WindowStyle Normal
 
 $mobile = Join-Path $Root "mobile"
-$metroCmd = "`$env:EXPO_PUBLIC_API_URL='$api'; Remove-Item Env:CI -ErrorAction SilentlyContinue; " +
-    "Set-Location '$mobile'; npx expo start --lan --port $MetroPort"
+# В режиме К-37 вход по коду нужен и в приложении: кнопку «Войти по почте» включает EXPO_PUBLIC_EMAIL_LOGIN
+# (переменная попадает в сборку, поэтому Metro — с --clear, чтобы не взять сборку без неё из кэша).
+$metroEnv = ""
+$metroFlags = ""
+if ($KaspiTest) { $metroEnv = "`$env:EXPO_PUBLIC_EMAIL_LOGIN='1'; "; $metroFlags = " --clear" }
+$metroCmd = "`$env:EXPO_PUBLIC_API_URL='$api'; " + $metroEnv + "Remove-Item Env:CI -ErrorAction SilentlyContinue; " +
+    "Set-Location '$mobile'; npx expo start --lan --port $MetroPort$metroFlags"
 Start-Process powershell -ArgumentList "-NoExit", "-Command", $metroCmd -WindowStyle Normal
 
 # Ждём сервер до 60 секунд
