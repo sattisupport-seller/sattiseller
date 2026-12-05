@@ -6,9 +6,15 @@
  *   2) сам отступить сверху: insets.top (useSafeAreaInsets) или SafeAreaView с верхним краем.
  * Экраны с нижней закреплённой панелью (position: 'absolute', bottom: 0) учитывают insets.bottom.
  */
-import * as fs from 'fs';
-import * as path from 'path';
+// Типов Node в проекте нет (tsconfig: types = jest) — модули Node через require с узкими типами.
+type Dirent = { name: string; isDirectory(): boolean };
+const fs: {
+  readFileSync(p: string, enc: 'utf8'): string;
+  readdirSync(p: string, o: { withFileTypes: true }): Dirent[];
+} = require('fs');
+const path: { join(...p: string[]): string; resolve(...p: string[]): string } = require('path');
 
+declare const __dirname: string;
 const appDir = path.join(__dirname, '..', 'app');
 const layout = fs.readFileSync(path.join(appDir, '_layout.tsx'), 'utf8');
 
