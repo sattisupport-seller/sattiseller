@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { FileSpreadsheet, FileDown, CircleCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, ScrollView, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useImportApply, useImportMapping, useImportPreview, useImportUndo, useImportUpload } from '@/api/hooks';
 import { API_URL } from '@/config';
@@ -42,6 +43,7 @@ const FIELD_LABEL: Record<(typeof FIELD_KEYS)[number], 'fieldSku' | 'fieldPurcha
 export default function ImportScreen() {
   const { t, locale } = useI18n();
   const { colors, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
   const qc = useQueryClient();
@@ -251,7 +253,7 @@ export default function ImportScreen() {
                 ) : null}
               </Card>
               {error ? <Txt variant="footnote" tone="danger">{error}</Txt> : null}
-              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.divider }}>
+              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: spacing.lg + insets.bottom, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.divider }}>
                 <Button
                   title={t('imp.loadN', { count: preview.data.valid_rows })}
                   onPress={doApply}

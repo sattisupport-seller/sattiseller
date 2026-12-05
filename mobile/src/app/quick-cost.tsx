@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBulkCost, useMissingCosts, type UnconfiguredProduct } from '@/api/hooks';
 import { ApiError } from '@/api/client';
@@ -19,6 +20,7 @@ import { isMoneyInput } from '@/lib/format';
 export default function QuickCostScreen() {
   const { t } = useI18n();
   const { colors, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
   const { shopId } = useSession();
@@ -120,7 +122,7 @@ export default function QuickCostScreen() {
 
       {error ? <Txt variant="footnote" tone="danger">{error}</Txt> : null}
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.divider }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: spacing.lg + insets.bottom, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.divider }}>
         <Button
           title={t('quickCost.saveN', { count: filled.length })}
           onPress={submit}

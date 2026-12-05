@@ -143,6 +143,12 @@ function Shell() {
         <Stack.Screen name="settings/how-profit" options={{ headerShown: true, title: t('settings.howTitle'), headerBackTitle: t('common.back') }} />
         <Stack.Screen name="settings/kaspi" options={{ headerShown: true, title: t('settings.kaspiTitle'), headerBackTitle: t('common.back') }} />
         <Stack.Screen name="catalog" options={{ headerShown: true, title: t('catalog.title'), headerBackTitle: t('common.back') }} />
+        {/* 5.12: эти экраны были без шапки — текст под строкой состояния iPhone и без кнопки «Назад» */}
+        <Stack.Screen name="settings/tax" options={{ headerShown: true, title: t('profile.tax'), headerBackTitle: t('common.back') }} />
+        <Stack.Screen name="settings/kaspi-pay" options={{ headerShown: true, title: t('kaspiPay.title'), headerBackTitle: t('common.back') }} />
+        <Stack.Screen name="stock" options={{ headerShown: true, title: t('stock.title'), headerBackTitle: t('common.back') }} />
+        <Stack.Screen name="paywall" options={{ headerShown: true, title: '', headerBackTitle: t('common.back') }} />
+        <Stack.Screen name="subscription-ended" options={{ headerShown: true, title: '', headerBackTitle: t('common.back') }} />
       </Stack>
       </OnboardingProvider>
     </>

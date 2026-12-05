@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Linking, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, GroupCard, ListRow } from '@/components/ui/Surfaces';
 import { Txt } from '@/components/ui/Text';
@@ -14,11 +15,12 @@ import { useTheme } from '@/theme/useTheme';
 export default function AccountBlockedScreen() {
   const { t } = useI18n();
   const { colors, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { logout } = useSession();
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: 48, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + 48, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
       <Card style={{ gap: spacing.sm }}>
         <Txt variant="title1" accessibilityRole="header">{t('blocked.title')}</Txt>
         <Txt variant="body" tone="secondary">{t('blocked.text')}</Txt>

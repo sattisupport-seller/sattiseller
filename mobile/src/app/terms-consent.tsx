@@ -41,7 +41,7 @@ export default function TermsConsent() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
       <View style={{ flex: 1, padding: spacing.lg, gap: spacing.lg }}>
         <Txt variant="title2">{t('consent.title')}</Txt>
         <Txt variant="body">{t('consent.text')}</Txt>
