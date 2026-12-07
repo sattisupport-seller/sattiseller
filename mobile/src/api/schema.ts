@@ -2103,6 +2103,11 @@ export interface components {
             /** Effective From */
             effective_from?: string | null;
             /**
+             * Marketing
+             * @default 0
+             */
+            marketing: string;
+            /**
              * Other
              * @default 0
              */
@@ -2129,6 +2134,11 @@ export interface components {
             id: string;
             /** Landed Unit Minor */
             landed_unit_minor: number;
+            /**
+             * Marketing Minor
+             * @default 0
+             */
+            marketing_minor: number;
             /** Other Minor */
             other_minor: number;
             /** Packaging Minor */
@@ -2156,6 +2166,11 @@ export interface components {
             delivery_to_warehouse_minor: number;
             /** Effective From */
             effective_from: string | null;
+            /**
+             * Marketing Minor
+             * @default 0
+             */
+            marketing_minor: number;
             /** Other Minor */
             other_minor: number;
             /** Packaging Minor */
@@ -2199,6 +2214,11 @@ export interface components {
             delivery_minor: number;
             /** Landed Minor */
             landed_minor: number;
+            /**
+             * Marketing Minor
+             * @default 0
+             */
+            marketing_minor: number;
             /**
              * Other Cost Minor
              * @default 0

@@ -131,6 +131,8 @@ class ProductCostVersion(Base):
     delivery_to_warehouse_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     packaging_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     other_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    # К-38 (владелец 7.12): маркетинг на единицу — вычитается из прибыли с продажи, как упаковка и прочее
+    marketing_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
     source: Mapped[str] = mapped_column(String(32), default="manual")  # manual | import | demo | example (К-33 А3)
     import_batch_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
@@ -146,6 +148,7 @@ class ProductCostVersion(Base):
             + self.delivery_to_warehouse_minor
             + self.packaging_minor
             + self.other_minor
+            + (self.marketing_minor or 0)
         )
 
 

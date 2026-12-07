@@ -992,6 +992,7 @@ class CostIn(BaseModel):
     delivery_to_warehouse: str = "0"
     packaging: str = "0"
     other: str = "0"
+    marketing: str = "0"  # К-38: маркетинг на единицу
     apply_to_history: bool | None = None  # None — по правилам раздела 7.5
     effective_from: date | None = None
     # К-24: остаток на сейчас вместе с себестоимостью — запись «инвентаризация» в журнале склада
@@ -1032,6 +1033,7 @@ def _add_cost(db: DbSession, shop: Shop, product: Product, body: CostIn, source:
         delivery_to_warehouse_minor=_minor(body.delivery_to_warehouse),
         packaging_minor=_minor(body.packaging),
         other_minor=_minor(body.other),
+        marketing_minor=_minor(body.marketing),
         effective_from=eff, source=source, import_batch_id=batch_id,
     )
     db.add(v)
@@ -1306,14 +1308,15 @@ def cost_version_create(shop_id: str, product_id: str, body: CostIn,
     if product is None or product.shop_id != shop.id:
         raise ApiError(404, "not_found")
     # QA-06: повтор той же отправки в течение минуты (двойной тап, повтор сети) не создаёт вторую версию
-    values = (_minor(body.purchase), _minor(body.delivery_to_warehouse), _minor(body.packaging), _minor(body.other))
+    values = (_minor(body.purchase), _minor(body.delivery_to_warehouse), _minor(body.packaging), _minor(body.other),
+              _minor(body.marketing))
     recent = db.scalar(select(ProductCostVersion).where(
         ProductCostVersion.shop_id == shop.id, ProductCostVersion.product_id == product.id,
         ProductCostVersion.cancelled.is_(False), ProductCostVersion.source != presentation_service.EXAMPLE,
         ProductCostVersion.created_at >= datetime.now(timezone.utc) - timedelta(seconds=60),
     ).order_by(ProductCostVersion.created_at.desc()).limit(1))
     if recent is not None and (recent.purchase_minor, recent.delivery_to_warehouse_minor,
-                               recent.packaging_minor, recent.other_minor) == values \
+                               recent.packaging_minor, recent.other_minor, recent.marketing_minor) == values \
             and (body.effective_from is None or recent.effective_from == body.effective_from) \
             and not (body.apply_to_history is True and recent.effective_from is not None):
         if body.stock_qty is not None:
@@ -1392,6 +1395,7 @@ def _version_json(v: ProductCostVersion) -> dict:
         "delivery_to_warehouse_minor": v.delivery_to_warehouse_minor,
         "packaging_minor": v.packaging_minor,
         "other_minor": v.other_minor,
+        "marketing_minor": v.marketing_minor,
         "landed_unit_minor": v.landed_unit_minor,
         "effective_from": v.effective_from.isoformat() if v.effective_from else None,
         "source": v.source,

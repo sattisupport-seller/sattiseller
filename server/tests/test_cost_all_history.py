@@ -68,3 +68,19 @@ def test_all_history_right_after_from_today_is_not_swallowed_as_duplicate(client
     second = _save(client, demo, pid, apply_to_history=True)
     assert second["effective_from"] is None
     assert _detail(client, demo, pid)["economics"]["landed_minor"] == 200_000
+
+
+def test_marketing_is_deducted_and_shown(client, demo):
+    """К-38 (владелец 7.12): «Маркетинг» на единицу — отдельная строка; прибыль с продажи — после него."""
+    pid, before = _product_with_economics(client, demo)
+    v = _save(client, demo, pid, apply_to_history=True, marketing="700")
+    assert v["marketing_minor"] == 70_000
+    d = _detail(client, demo, pid)
+    e = d["economics"]
+    assert e["marketing_minor"] == 70_000
+    assert e["landed_minor"] == 270_000  # 1000 + 200 + 300 + 500 + 700
+    assert e["purchase_delivery_minor"] == 120_000
+    assert d["current_cost"]["marketing_minor"] == 70_000
+    expected = (e["avg_price_minor"] - e["landed_minor"] - e["commission_minor"] - e["delivery_minor"]
+                - (e["tax_minor"] or 0))
+    assert abs(e["profit_per_unit_minor"] - expected) <= 2

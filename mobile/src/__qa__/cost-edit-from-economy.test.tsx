@@ -42,11 +42,14 @@ test('все строки экономики видны, прибыль с пр�
   const { fireEvent } = require('@testing-library/react-native');
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await render(<QueryClientProvider client={qc}><CostScreen /></QueryClientProvider>);
-  for (const label of ['Средняя цена', 'Комиссия 12,9%', 'Доставка покупателю', 'Налог', 'Прибыль с продажи']) {
+  for (const label of ['Средняя цена', 'Комиссия 12,9%', 'Доставка покупателю', 'Налог', 'Чистая прибыль с продажи', 'Маркетинг']) {
     expect(screen.getByText(label)).toBeTruthy();
   }
   // 138 435 − (76 207 + 0 + 1 350 + 3 208) − 17 880 − 2 242 − 4 153 = 33 395
   expect(screen.getByText(/\+33.395/)).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Прочее'), '13208');
   expect(screen.getByText(/\+23.395/)).toBeTruthy();
+  // маркетинг 5 000 на единицу — чистая прибыль с продажи меньше на 5 000
+  await fireEvent.changeText(screen.getByLabelText('Маркетинг'), '5000');
+  expect(screen.getByText(/\+18.395/)).toBeTruthy();
 });

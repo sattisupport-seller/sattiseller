@@ -49,6 +49,7 @@ test('поля — текущие затраты; добавленные рас�
     delivery_to_warehouse: '200.5',
     packaging: '300',
     other: '0',
+    marketing: '0',
     apply_to_history: true,
     effective_from: null,
     stock_qty: null,

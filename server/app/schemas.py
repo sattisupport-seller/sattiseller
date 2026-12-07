@@ -162,6 +162,7 @@ class EconomicsOut(BaseModel):
     purchase_delivery_minor: int = 0  # К-37: закупка + доставка до склада
     packaging_minor: int = 0  # К-37: упаковка на единицу
     other_cost_minor: int = 0  # К-37: прочие затраты на единицу
+    marketing_minor: int = 0  # К-38: маркетинг на единицу
     commission_bp: int
     commission_minor: int
     delivery_minor: int
@@ -174,6 +175,7 @@ class CurrentCostOut(BaseModel):
     delivery_to_warehouse_minor: int
     packaging_minor: int
     other_minor: int
+    marketing_minor: int = 0
     effective_from: str | None
     source: str
 
@@ -353,6 +355,7 @@ class CostVersionOut(BaseModel):
     delivery_to_warehouse_minor: int
     packaging_minor: int
     other_minor: int
+    marketing_minor: int = 0
     landed_unit_minor: int
     effective_from: str | None
     source: str

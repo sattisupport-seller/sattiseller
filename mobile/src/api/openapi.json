@@ -715,6 +715,11 @@
             ],
             "title": "Effective From"
           },
+          "marketing": {
+            "default": "0",
+            "title": "Marketing",
+            "type": "string"
+          },
           "other": {
             "default": "0",
             "title": "Other",
@@ -776,6 +781,11 @@
           },
           "landed_unit_minor": {
             "title": "Landed Unit Minor",
+            "type": "integer"
+          },
+          "marketing_minor": {
+            "default": 0,
+            "title": "Marketing Minor",
             "type": "integer"
           },
           "other_minor": {
@@ -859,6 +869,11 @@
               }
             ],
             "title": "Effective From"
+          },
+          "marketing_minor": {
+            "default": 0,
+            "title": "Marketing Minor",
+            "type": "integer"
           },
           "other_minor": {
             "title": "Other Minor",
@@ -973,6 +988,11 @@
           },
           "landed_minor": {
             "title": "Landed Minor",
+            "type": "integer"
+          },
+          "marketing_minor": {
+            "default": 0,
+            "title": "Marketing Minor",
             "type": "integer"
           },
           "other_cost_minor": {

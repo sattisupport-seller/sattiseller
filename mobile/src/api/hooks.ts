@@ -141,6 +141,7 @@ export type CostInput = {
   delivery_to_warehouse: string;
   packaging: string;
   other: string;
+  marketing?: string;  // К-38: маркетинг на единицу
   apply_to_history: boolean | null;
   effective_from: string | null;
   stock_qty?: number | null;  // К-24: остаток на сейчас — вместе с себестоимостью

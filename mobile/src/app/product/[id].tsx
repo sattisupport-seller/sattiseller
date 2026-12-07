@@ -101,6 +101,9 @@ export default function ProductScreen() {
             {data.economics.other_cost_minor ? (
               <Line label={t('productDetail.otherCost')} value={formatMoney(-data.economics.other_cost_minor)} />
             ) : null}
+            {data.economics.marketing_minor ? (
+              <Line label={t('productDetail.marketing')} value={formatMoney(-data.economics.marketing_minor)} />
+            ) : null}
             <Line label={t('productDetail.commission', { pct: formatPercentBp(data.economics.commission_bp) })} value={formatMoney(-data.economics.commission_minor)} />
             <Line label={t('productDetail.delivery')} value={formatMoney(-data.economics.delivery_minor)} />
             {data.economics.tax_minor != null ? (
@@ -120,6 +123,9 @@ export default function ProductScreen() {
               <Line label={t('cost.deliveryWh')} value={formatMoney(data.current_cost.delivery_to_warehouse_minor)} />
               <Line label={t('cost.packaging')} value={formatMoney(data.current_cost.packaging_minor)} />
               <Line label={t('cost.other')} value={formatMoney(data.current_cost.other_minor)} />
+              {data.current_cost.marketing_minor ? (
+                <Line label={t('cost.marketing')} value={formatMoney(data.current_cost.marketing_minor)} />
+              ) : null}
               <Txt variant="footnote" tone="tertiary">
                 {t('productDetail.costSource', { src: sourceLabel(t, data.current_cost.source) })}
                 {data.current_cost.effective_from ? ` · ${formatDayLabel(data.current_cost.effective_from, today, locale)}` : ''}

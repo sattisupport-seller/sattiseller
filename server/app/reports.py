@@ -776,21 +776,24 @@ def product_detail(data: ShopData, facts: list[ItemFact], product: Product, peri
         units = sum(f.qty for f in done)
         # К-37 (30.11, владелец): «в экономике одной продажи должна минусоваться упаковка» — она и вычиталась
         # (в составе себестоимости), но была скрыта в строке «Закупка и доставка до склада». Теперь — отдельно.
-        pack = other = 0
+        pack = other = mkt = 0
         for f in done:
             v = active_cost(versions, f.sale_day or f.created_day)
             if v is not None:
                 pack += v.packaging_minor * f.qty
                 other += v.other_minor * f.qty
+                mkt += (v.marketing_minor or 0) * f.qty
         landed_u = round_half_up_div(sum(f.landed or 0 for f in done), units)
         pack_u = round_half_up_div(pack, units)
         other_u = round_half_up_div(other, units)
+        mkt_u = round_half_up_div(mkt, units)
         econ = {
             "avg_price_minor": round_half_up_div(sum(f.gross for f in done), units),
             "landed_minor": landed_u,
-            "purchase_delivery_minor": landed_u - pack_u - other_u,  # вместе с двумя ниже — ровно landed
+            "purchase_delivery_minor": landed_u - pack_u - other_u - mkt_u,  # вместе с тремя ниже — ровно landed
             "packaging_minor": pack_u,
             "other_cost_minor": other_u,
+            "marketing_minor": mkt_u,
             "commission_bp": round_half_up_div(sum(f.commission or 0 for f in done) * 10_000,
                                                sum(f.gross for f in done)),
             "commission_minor": round_half_up_div(sum(f.commission or 0 for f in done), units),
@@ -813,6 +816,7 @@ def product_detail(data: ShopData, facts: list[ItemFact], product: Product, peri
             "delivery_to_warehouse_minor": current.delivery_to_warehouse_minor,
             "packaging_minor": current.packaging_minor,
             "other_minor": current.other_minor,
+            "marketing_minor": current.marketing_minor or 0,
             "effective_from": current.effective_from.isoformat() if current.effective_from else None,
             "source": _cost_label(current.source),
         },

@@ -62,6 +62,7 @@ test('закупка с запятой и доставка сохраняютс�
     delivery_to_warehouse: '150',
     packaging: '0',
     other: '0',
+    marketing: '0',
     apply_to_history: true,
     effective_from: null,
     stock_qty: 0,

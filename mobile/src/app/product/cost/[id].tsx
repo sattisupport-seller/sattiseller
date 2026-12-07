@@ -41,6 +41,7 @@ export default function CostScreen() {
   const [delivery, setDelivery] = useState('');
   const [packaging, setPackaging] = useState('');
   const [other, setOther] = useState('');
+  const [marketing, setMarketing] = useState('');
   // К-38 (владелец 7.12): по умолчанию — ко всей истории, чтобы «Экономика одной продажи» сразу пересчиталась
   const [mode, setMode] = useState<Mode>('all');
   const [date, setDate] = useState('');
@@ -61,16 +62,18 @@ export default function CostScreen() {
       setDelivery((v) => v || minorToInput(del));
       setPackaging((v) => v || minorToInput(econ.packaging_minor ?? 0));
       setOther((v) => v || minorToInput(econ.other_cost_minor ?? 0));
+      setMarketing((v) => v || minorToInput(econ.marketing_minor ?? 0));
       return;
     }
     setPurchase((v) => v || minorToInput(current.purchase_minor));
     setDelivery((v) => v || minorToInput(current.delivery_to_warehouse_minor));
     setPackaging((v) => v || minorToInput(current.packaging_minor));
     setOther((v) => v || minorToInput(current.other_minor));
+    setMarketing((v) => v || minorToInput(current.marketing_minor ?? 0));
   }, [current, econ]);
 
   // К-38: «Прибыль с продажи» пересчитывается при вводе — цена и вычеты Kaspi из экономики, затраты из полей
-  const unitCosts = [purchase, delivery, packaging, other].reduce((s, v) => s + inputToMinor(v), 0);
+  const unitCosts = [purchase, delivery, packaging, other, marketing].reduce((s, v) => s + inputToMinor(v), 0);
   const livePreview = econ
     ? econ.avg_price_minor - unitCosts - econ.commission_minor - econ.delivery_minor - (econ.tax_minor ?? 0)
     : null;
@@ -81,7 +84,7 @@ export default function CostScreen() {
       setError(t('cost.invalid'));
       return;
     }
-    if (![delivery, packaging, other].every(valid)) {
+    if (![delivery, packaging, other, marketing].every(valid)) {
       setError(t('common.errorBody'));
       return;
     }
@@ -98,6 +101,7 @@ export default function CostScreen() {
       delivery_to_warehouse: (delivery || '0').replace(/\s/g, '').replace(',', '.'),
       packaging: (packaging || '0').replace(/\s/g, '').replace(',', '.'),
       other: (other || '0').replace(/\s/g, '').replace(',', '.'),
+      marketing: (marketing || '0').replace(/\s/g, '').replace(',', '.'),
       apply_to_history: mode === 'all' ? true : mode === 'today' ? false : null,
       effective_from: mode === 'date' ? date : null,
       stock_qty: needsStock ? Number(stockValue.trim()) : null,
@@ -127,6 +131,7 @@ export default function CostScreen() {
       <MoneyField label={t('cost.deliveryWh')} value={delivery} onChangeText={setDelivery} />
       <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={setPackaging} />
       <MoneyField label={t('cost.other')} value={other} onChangeText={setOther} />
+      <MoneyField label={t('cost.marketing')} value={marketing} onChangeText={setMarketing} />
       {econ && livePreview !== null ? (
         <Card style={{ gap: spacing.sm }}>
           <Line label={t('productDetail.commission', { pct: formatPercentBp(econ.commission_bp) })} value={formatMoney(-econ.commission_minor)} />

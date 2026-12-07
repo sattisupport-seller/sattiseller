@@ -98,9 +98,9 @@ _TEMPLATES = [
        SELECT N(c.id), :shop, c.category, c.rate_bp, DAY(c.effective_from), c.source, c.verified, c.demo
        FROM commission_presets c WHERE c.shop_id = :tpl""",
     """INSERT INTO product_cost_versions (id, shop_id, product_id, purchase_minor, delivery_to_warehouse_minor,
-           packaging_minor, other_minor, effective_from, source, import_batch_id, cancelled, created_at)
+           packaging_minor, other_minor, marketing_minor, effective_from, source, import_batch_id, cancelled, created_at)
        SELECT N(v.id), :shop, N(v.product_id), v.purchase_minor, v.delivery_to_warehouse_minor,
-           v.packaging_minor, v.other_minor, DAY(v.effective_from), v.source, v.import_batch_id,
+           v.packaging_minor, v.other_minor, v.marketing_minor, DAY(v.effective_from), v.source, v.import_batch_id,
            v.cancelled, NOW()
        FROM product_cost_versions v WHERE v.shop_id = :tpl""",
     """INSERT INTO orders (id, shop_id, number, status, created_at, completed_at)
