@@ -18,14 +18,16 @@ type Mode = 'all' | 'today' | 'date';
 
 // Изменение затрат (docs/design.md, 12.10): поля в тенге, дата начала действия, отмена через тост.
 export default function CostScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // from=economy — открыто из «Экономики одной продажи»: поля с теми цифрами, что видны в этом блоке (К-38)
+  const { id, from, period } = useLocalSearchParams<{ id: string; from?: string; period?: string }>();
   const { t } = useI18n();
   const { colors, spacing, radii } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const { shopId } = useSession();
   const productId = String(id);
-  const product = useProduct(shopId, productId, '30d');
+  const viewPeriod = period === '7d' || period === '90d' ? period : '30d';
+  const product = useProduct(shopId, productId, viewPeriod);
   const save = useSaveCost(shopId, productId);
   const cancel = useCancelCost(shopId);
   // К-24: пока остаток не указан, он обязателен вместе с себестоимостью (0 — можно)
@@ -46,15 +48,26 @@ export default function CostScreen() {
   const soldCount = product.data?.product.sold_qty ?? 0;
   // К-38: поля открываются с текущими затратами — поправить одну цифру, не вводя остальные заново
   const current = product.data?.current_cost ?? null;
+  const econ = from === 'economy' ? product.data?.economics ?? null : null;
   const prefilled = useRef(false);
   useEffect(() => {
     if (prefilled.current || !current) return;
     prefilled.current = true;
+    if (econ) {
+      // «Закупка и доставка до склада» в экономике — одной строкой: доставку берём из текущих затрат, остальное — закупка
+      const pd = econ.purchase_delivery_minor ?? econ.landed_minor;
+      const del = current.delivery_to_warehouse_minor <= pd ? current.delivery_to_warehouse_minor : 0;
+      setPurchase((v) => v || minorToInput(pd - del));
+      setDelivery((v) => v || minorToInput(del));
+      setPackaging((v) => v || minorToInput(econ.packaging_minor ?? 0));
+      setOther((v) => v || minorToInput(econ.other_cost_minor ?? 0));
+      return;
+    }
     setPurchase((v) => v || minorToInput(current.purchase_minor));
     setDelivery((v) => v || minorToInput(current.delivery_to_warehouse_minor));
     setPackaging((v) => v || minorToInput(current.packaging_minor));
     setOther((v) => v || minorToInput(current.other_minor));
-  }, [current]);
+  }, [current, econ]);
 
   const valid = (v: string) => v === '' || isMoneyInput(v);
   const submit = async () => {
