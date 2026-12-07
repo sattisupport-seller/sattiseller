@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { useCostVersions, useMissingCosts, useProduct, useSaveCost, useCancelCost, type CostInput } from '@/api/hooks';
+import { useMissingCosts, useProduct, useSaveCost, useCancelCost, type CostInput } from '@/api/hooks';
 import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, TextField } from '@/components/ui/Inputs';
@@ -12,24 +12,22 @@ import { Card } from '@/components/ui/Surfaces';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
-import { formatDayLabel, isMoneyInput, todayAlmaty } from '@/lib/format';
+import { isMoneyInput } from '@/lib/format';
 
 type Mode = 'all' | 'today' | 'date';
 
 // Изменение затрат (docs/design.md, 12.10): поля в тенге, дата начала действия, отмена через тост.
 export default function CostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { colors, spacing, radii } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const { shopId } = useSession();
   const productId = String(id);
   const product = useProduct(shopId, productId, '30d');
-  const versions = useCostVersions(shopId, productId);
   const save = useSaveCost(shopId, productId);
   const cancel = useCancelCost(shopId);
-  const hasHistory = (versions.data?.items.length ?? 0) > 0;
   // К-24: пока остаток не указан, он обязателен вместе с себестоимостью (0 — можно)
   const unconfigured = useMissingCosts(shopId).data?.items.find((i) => i.product_id === productId);
   const needsStock = unconfigured?.needs_stock === true;
@@ -41,11 +39,22 @@ export default function CostScreen() {
   const [delivery, setDelivery] = useState('');
   const [packaging, setPackaging] = useState('');
   const [other, setOther] = useState('');
-  const [mode, setMode] = useState<Mode>(hasHistory ? 'today' : 'all');
+  // К-38 (владелец 7.12): по умолчанию — ко всей истории, чтобы «Экономика одной продажи» сразу пересчиталась
+  const [mode, setMode] = useState<Mode>('all');
   const [date, setDate] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const today = todayAlmaty();
   const soldCount = product.data?.product.sold_qty ?? 0;
+  // К-38: поля открываются с текущими затратами — поправить одну цифру, не вводя остальные заново
+  const current = product.data?.current_cost ?? null;
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || !current) return;
+    prefilled.current = true;
+    setPurchase((v) => v || minorToInput(current.purchase_minor));
+    setDelivery((v) => v || minorToInput(current.delivery_to_warehouse_minor));
+    setPackaging((v) => v || minorToInput(current.packaging_minor));
+    setOther((v) => v || minorToInput(current.other_minor));
+  }, [current]);
 
   const valid = (v: string) => v === '' || isMoneyInput(v);
   const submit = async () => {
@@ -107,7 +116,7 @@ export default function CostScreen() {
       <View style={{ gap: spacing.sm }}>
         <Txt variant="footnoteStrong" tone="secondary">{t('cost.effectiveFrom')}</Txt>
         {([
-          { value: 'all', label: t('cost.allHistory'), show: !hasHistory },
+          { value: 'all', label: t('cost.allHistory'), show: true },
           { value: 'today', label: t('cost.fromToday'), show: true },
           { value: 'date', label: t('cost.pickDate'), show: true },
         ] as { value: Mode; label: string; show: boolean }[])
@@ -141,12 +150,16 @@ export default function CostScreen() {
 
       <Card>
         <Txt variant="subhead" tone="secondary">
-          {t('cost.recalc', { count: soldCount })}
-          {mode === 'today' ? ` · ${formatDayLabel(today, today, locale)}` : ''}
+          {mode === 'today' ? t('cost.noRecalc') : t('cost.recalc', { count: soldCount })}
         </Txt>
       </Card>
 
       <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
     </ScrollView>
   );
+}
+
+// 170000 → «1700», 190050 → «1900.5»
+function minorToInput(minor: number): string {
+  return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2).replace(/0$/, '');
 }

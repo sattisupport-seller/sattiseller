@@ -90,7 +90,7 @@ export default function ProductScreen() {
       ) : null}
 
       {data.economics ? (
-        <Section title={t('productDetail.economy')}>
+        <Section title={t('productDetail.economy')} action={t('productDetail.editEconomy')} onAction={() => router.push(`/product/cost/${p.product_id}`)}>
           <Card style={{ gap: spacing.sm }}>
             <Line label={t('productDetail.avgPrice')} value={formatMoney(data.economics.avg_price_minor)} />
             {/* К-37: упаковка и прочие затраты — отдельными строками (вычитались и раньше, но были скрыты в «Закупке») */}

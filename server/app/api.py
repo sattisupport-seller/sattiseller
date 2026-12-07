@@ -1011,7 +1011,9 @@ def _minor(value: str) -> int:
 
 
 def _add_cost(db: DbSession, shop: Shop, product: Product, body: CostIn, source: str,
-              batch_id: str | None = None) -> ProductCostVersion:
+              batch_id: str | None = None, supersede: bool = False) -> ProductCostVersion:
+    """supersede (К-38, владелец 7.12): продавец явно выбрал «Ко всей истории» у товара, где затраты уже есть, —
+    новая версия действует с начала истории, прежние помечаются заменёнными (отмена новой их возвращает)."""
     presentation_service.drop_product_examples(db, shop.id, product.id, cost=True)  # К-33 А3: свои цифры главнее
     versions = db.scalars(select(ProductCostVersion).where(ProductCostVersion.product_id == product.id,
                                                            ProductCostVersion.cancelled.is_(False))).all()
@@ -1020,6 +1022,8 @@ def _add_cost(db: DbSession, shop: Shop, product: Product, body: CostIn, source:
         eff = body.effective_from
     elif not versions:
         eff = None if (body.apply_to_history in (None, True)) else today
+    elif supersede and body.apply_to_history is True:
+        eff = None
     else:
         eff = today
     v = ProductCostVersion(
@@ -1032,6 +1036,11 @@ def _add_cost(db: DbSession, shop: Shop, product: Product, body: CostIn, source:
     )
     db.add(v)
     db.flush()
+    if versions and eff is None and supersede:
+        for old in versions:
+            old.cancelled = True
+            old.superseded_by = v.id
+        db.flush()
     return v
 
 
@@ -1305,13 +1314,14 @@ def cost_version_create(shop_id: str, product_id: str, body: CostIn,
     ).order_by(ProductCostVersion.created_at.desc()).limit(1))
     if recent is not None and (recent.purchase_minor, recent.delivery_to_warehouse_minor,
                                recent.packaging_minor, recent.other_minor) == values \
-            and (body.effective_from is None or recent.effective_from == body.effective_from):
+            and (body.effective_from is None or recent.effective_from == body.effective_from) \
+            and not (body.apply_to_history is True and recent.effective_from is not None):
         if body.stock_qty is not None:
             _record_inventory(db, shop, product.id, body.stock_qty)
             db.commit()
             reportcache.invalidate(shop.id)
         return _version_json(recent)
-    v = _add_cost(db, shop, product, body, "manual")
+    v = _add_cost(db, shop, product, body, "manual", supersede=True)
     if body.stock_qty is not None:
         _record_inventory(db, shop, product.id, body.stock_qty)
     db.commit()
@@ -1328,6 +1338,11 @@ def cost_version_cancel(shop_id: str, version_id: str, principal: Principal = De
     if v is None or v.shop_id != shop.id:
         raise ApiError(404, "not_found")
     v.cancelled = True
+    # К-38: версии, заменённые этой «ко всей истории», снова действуют
+    for old in db.scalars(select(ProductCostVersion).where(ProductCostVersion.shop_id == shop.id,
+                                                           ProductCostVersion.superseded_by == v.id)).all():
+        old.cancelled = False
+        old.superseded_by = None
     db.commit()
     reportcache.invalidate(shop.id)  # AUD-12: данные отчётов изменились
     return {"id": v.id, "cancelled": True}

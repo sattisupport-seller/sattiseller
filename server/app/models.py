@@ -135,6 +135,8 @@ class ProductCostVersion(Base):
     source: Mapped[str] = mapped_column(String(32), default="manual")  # manual | import | demo | example (К-33 А3)
     import_batch_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     cancelled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # К-38: версию заменила «ко всей истории» версия с этим id; отмена той версии возвращает эту
+    superseded_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     @property
