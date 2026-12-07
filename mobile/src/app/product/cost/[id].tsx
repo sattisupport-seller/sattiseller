@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/Surfaces';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
-import { isMoneyInput } from '@/lib/format';
+import { formatMoney, formatPercentBp, isMoneyInput } from '@/lib/format';
 
 type Mode = 'all' | 'today' | 'date';
 
@@ -69,6 +69,12 @@ export default function CostScreen() {
     setOther((v) => v || minorToInput(current.other_minor));
   }, [current, econ]);
 
+  // К-38: «Прибыль с продажи» пересчитывается при вводе — цена и вычеты Kaspi из экономики, затраты из полей
+  const unitCosts = [purchase, delivery, packaging, other].reduce((s, v) => s + inputToMinor(v), 0);
+  const livePreview = econ
+    ? econ.avg_price_minor - unitCosts - econ.commission_minor - econ.delivery_minor - (econ.tax_minor ?? 0)
+    : null;
+
   const valid = (v: string) => v === '' || isMoneyInput(v);
   const submit = async () => {
     if (!purchase.trim() || !isMoneyInput(purchase)) {
@@ -112,10 +118,25 @@ export default function CostScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
       <Txt variant="footnote" tone="tertiary">{t('cost.unitHint')}</Txt>
+      {econ ? (
+        <Card>
+          <Line label={t('productDetail.avgPrice')} value={formatMoney(econ.avg_price_minor)} />
+        </Card>
+      ) : null}
       <MoneyField label={t('cost.purchase')} value={purchase} onChangeText={(v) => { setPurchase(v); setError(null); }} error={error} />
       <MoneyField label={t('cost.deliveryWh')} value={delivery} onChangeText={setDelivery} />
       <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={setPackaging} />
       <MoneyField label={t('cost.other')} value={other} onChangeText={setOther} />
+      {econ && livePreview !== null ? (
+        <Card style={{ gap: spacing.sm }}>
+          <Line label={t('productDetail.commission', { pct: formatPercentBp(econ.commission_bp) })} value={formatMoney(-econ.commission_minor)} />
+          <Line label={t('productDetail.delivery')} value={formatMoney(-econ.delivery_minor)} />
+          {econ.tax_minor != null ? <Line label={t('profit.steps.tax')} value={formatMoney(-econ.tax_minor)} /> : null}
+          <View style={{ height: 1, backgroundColor: colors.divider }} />
+          <Line label={t('productDetail.profitPerSale')} value={formatMoney(livePreview, 'auto')} strong />
+          <Txt variant="footnote" tone="tertiary">{t('cost.fromKaspi')}</Txt>
+        </Card>
+      ) : null}
       {needsStock ? (
         <TextField
           label={t('cost.stock')}
@@ -175,4 +196,19 @@ export default function CostScreen() {
 // 170000 → «1700», 190050 → «1900.5»
 function minorToInput(minor: number): string {
   return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2).replace(/0$/, '');
+}
+
+// «1 900,5» → 190050; пустое или неверное — 0 (только для предпросмотра, сохранение проверяет отдельно)
+function inputToMinor(text: string): number {
+  const v = Number(text.replace(/[\s\u00a0]/g, '').replace(',', '.'));
+  return Number.isFinite(v) ? Math.round(v * 100) : 0;
+}
+
+function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'}>{label}</Txt>
+      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric>{value}</Txt>
+    </View>
+  );
 }

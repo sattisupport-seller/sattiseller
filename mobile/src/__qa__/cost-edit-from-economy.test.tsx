@@ -37,3 +37,16 @@ test('поля — те же цифры, что в «Экономике одно
   expect(screen.getByLabelText('Упаковка').props.value).toBe('1350');
   expect(screen.getByLabelText('Прочее').props.value).toBe('3208');
 });
+
+test('все строки экономики видны, прибыль с продажи пересчитывается при вводе', async () => {
+  const { fireEvent } = require('@testing-library/react-native');
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await render(<QueryClientProvider client={qc}><CostScreen /></QueryClientProvider>);
+  for (const label of ['Средняя цена', 'Комиссия 12,9%', 'Доставка покупателю', 'Налог', 'Прибыль с продажи']) {
+    expect(screen.getByText(label)).toBeTruthy();
+  }
+  // 138 435 − (76 207 + 0 + 1 350 + 3 208) − 17 880 − 2 242 − 4 153 = 33 395
+  expect(screen.getByText(/\+33.395/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Прочее'), '13208');
+  expect(screen.getByText(/\+23.395/)).toBeTruthy();
+});
