@@ -194,7 +194,7 @@ export default function ImportScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <Chip label={t('imp.s3skip')} selected={!draft[key]} onPress={() => setDraft((d) => ({ ...d, [key]: null }))} />
                 {file.columns.map((c) => (
-                  <Chip key={c} label={c || '—'} selected={draft[key] === c} onPress={() => setDraft((d) => ({ ...d, [key]: c }))} />
+                  <Chip key={`${key}-${c}`} label={c || '—'} selected={draft[key] === c} onPress={() => setDraft((d) => ({ ...d, [key]: c }))} />
                 ))}
               </ScrollView>
             </View>

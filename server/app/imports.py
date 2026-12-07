@@ -121,7 +121,7 @@ def _parse_xlsx_mode(content: bytes, read_only: bool) -> ParsedFile:
     next(it_f, None)
     if header is None:
         raise ApiError(400, "import_bad_file", "Файл пустой.")
-    columns = [str(c).strip() if c is not None else "" for c in header]
+    columns = _unique_columns([str(c).strip() if c is not None else "" for c in header])
     out: list[RawRow] = []
     for idx, row in enumerate(it_v, start=2):
         frow = next(it_f, ())
@@ -159,7 +159,7 @@ def _parse_csv(content: bytes) -> ParsedFile:
     header = next(reader, None)
     if header is None:
         raise ApiError(400, "import_bad_file", "Файл пустой.")
-    columns = [c.strip() for c in header]
+    columns = _unique_columns([c.strip() for c in header])
     out = []
     for idx, row in enumerate(reader, start=2):
         if not any(c.strip() for c in row):
@@ -168,6 +168,21 @@ def _parse_csv(content: bytes) -> ParsedFile:
         if len(out) > settings.import_max_rows:
             raise ApiError(400, "import_bad_file", "В файле больше 5 000 строк.")
     return ParsedFile(columns=columns, rows=out)
+
+
+def _unique_columns(names: list[str]) -> list[str]:
+    """К-38: колонки сопоставляются по названию — пустые и повторы получают свои имена
+    («Колонка 3», «Сумма (2)»); иначе выбор колонки неоднозначен, а приложение падало на одинаковых ключах."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for i, name in enumerate(names, start=1):
+        base = name or f"Колонка {i}"
+        cand, n = base, 2
+        while cand in seen:
+            cand, n = f"{base} ({n})", n + 1
+        seen.add(cand)
+        out.append(cand)
+    return out
 
 
 def auto_mapping(columns: list[str]) -> dict[str, str | None]:

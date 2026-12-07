@@ -36,3 +36,12 @@ def test_unreadable_xlsx_rows_give_clear_error_not_500(client, demo, monkeypatch
     r = _upload(client, demo, _xlsx([["Артикул", "Закупка"], ["A1", 1]]))
     assert r.status_code == 400, r.text
     assert r.json()["error"]["code"] == "import_bad_file"
+
+
+def test_empty_and_repeated_column_names_become_unique(client, demo):
+    """Отчёт Kaspi Pay: шапка в одной ячейке, остальные колонки пустые — приложение падало на одинаковых ключах."""
+    r = _upload(client, demo, _xlsx([["Детальная информация", None, None, "Сумма", "Сумма"], ["x", 1, 2, 3, 4]]))
+    assert r.status_code == 201, r.text
+    cols = r.json()["columns"]
+    assert cols == ["Детальная информация", "Колонка 2", "Колонка 3", "Сумма", "Сумма (2)"]
+    assert len(set(cols)) == len(cols)
