@@ -236,6 +236,8 @@ class ExpenseEntry(Base):
     # К-37 (30.11, просьба владельца): расход «% от оборота» — доля чистых продаж за дни периода (базисные пункты).
     # Задан — amount_minor не используется (0), сумма считается в отчёте по продажам за пересечение периодов.
     percent_bp: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # К-38 (владелец 7.12): реклама конкретного товара; пусто — делится на все товары по доле продаж
+    product_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     period_start: Mapped[date] = mapped_column(Date)
     period_end: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(16), default="manual")

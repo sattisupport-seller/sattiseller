@@ -17,6 +17,9 @@ jest.mock('@/api/hooks', () => {
   return m.hooksMock({
     useExpenses: () => m.hookResult({ data: { items: [] } }),
     useSaveExpense: () => m.hookResult({ mutateAsync: mockSave }),
+    useProducts: () => m.hookResult({ data: { pages: [{ items: [
+      { product_id: 'p1', sku: '908017688', name: 'TOOLNEX 1ULTRA черный' },
+      { product_id: 'p2', sku: '504708424', name: 'TOOLNEX 1ULTRA графит' }] }] } }),
   });
 });
 
@@ -61,4 +64,23 @@ test('К-37: реклама в процентах от оборота — ухо
   expect(payload.kind).toBe('ads');
   expect(payload.percent).toBe('2.5');
   expect(payload.amount).toBeUndefined();
+});
+
+test('К-38: реклама конкретного товара — уходит с product_id; без выбора — на все товары', async () => {
+  await renderExpenses();
+  await fireEvent.changeText(screen.getByLabelText('Сумма'), '50000');
+  await fireEvent.press(screen.getByRole('button', { name: 'Товар: Все товары — по доле продаж' }));
+  await fireEvent.press(screen.getByText('TOOLNEX 1ULTRA графит'));
+  expect(screen.getByRole('button', { name: 'Товар: TOOLNEX 1ULTRA графит' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+  expect(mockSave.mock.calls[0][0]).toEqual(expect.objectContaining({ kind: 'ads', amount: '50000', product_id: 'p2' }));
+});
+
+test('К-38: без выбора товара реклама уходит на все товары (product_id: null)', async () => {
+  await renderExpenses();
+  await fireEvent.changeText(screen.getByLabelText('Сумма'), '1000');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+  expect(mockSave.mock.calls[0][0]).toEqual(expect.objectContaining({ product_id: null }));
 });

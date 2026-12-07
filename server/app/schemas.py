@@ -162,7 +162,8 @@ class EconomicsOut(BaseModel):
     purchase_delivery_minor: int = 0  # К-37: закупка + доставка до склада
     packaging_minor: int = 0  # К-37: упаковка на единицу
     other_cost_minor: int = 0  # К-37: прочие затраты на единицу
-    marketing_minor: int = 0  # К-38: маркетинг на единицу
+    marketing_minor: int = 0  # К-38: маркетинг на единицу (свой + реклама из «Расходов»)
+    ads_minor: int = 0  # К-38: из них реклама из «Расходов» на единицу
     commission_bp: int
     commission_minor: int
     delivery_minor: int
@@ -343,6 +344,8 @@ class ExpenseOut(BaseModel):
     percent_bp: int | None = None  # К-37: расход в процентах от оборота
     period_start: str
     period_end: str
+    product_id: str | None = None  # К-38: реклама товара; пусто — на все товары
+    product_name: str | None = None
 
 
 class ExpensesOut(BaseModel):

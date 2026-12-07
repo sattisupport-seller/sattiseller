@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
-import { useDeleteExpense, useExpenses, useSaveExpense } from '@/api/hooks';
+import { useDeleteExpense, useExpenses, useProducts, useSaveExpense } from '@/api/hooks';
 import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/Button';
-import { MoneyField, Segmented, TextField } from '@/components/ui/Inputs';
+import { MoneyField, SearchField, Segmented, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Card, GroupCard, ListRow } from '@/components/ui/Surfaces';
 import { EmptyState, ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
@@ -35,6 +35,12 @@ export default function ExpensesScreen() {
   const [from, setFrom] = useState(today.slice(0, 8) + '01');
   const [to, setTo] = useState(today);
   const [error, setError] = useState<string | null>(null);
+  // К-38 (владелец 7.12): реклама конкретного товара; null — на все товары по доле продаж
+  const [product, setProduct] = useState<{ id: string; name: string } | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [q, setQ] = useState('');
+  const products = useProducts(picking ? shopId : null, '30d', null, 'sales', q.trim());
+  const productItems = products.data?.pages.flatMap((p) => p.items).slice(0, 30) ?? [];
 
   const submit = async () => {
     const raw = amount.replace(/\s/g, '');
@@ -45,7 +51,8 @@ export default function ExpensesScreen() {
     if (!ISO.test(from) || !ISO.test(to) || from > to) return setError(t('common.errorBody'));
     try {
       const value = raw.replace(',', '.');
-      await save.mutateAsync({ kind, ...(mode === 'percent' ? { percent: value } : { amount: value }), period_start: from, period_end: to });
+      await save.mutateAsync({ kind, ...(mode === 'percent' ? { percent: value } : { amount: value }), period_start: from, period_end: to,
+        product_id: kind === 'ads' ? product?.id ?? null : null });
       toast.show(t('settings.expenseSaved'));
       setAmount('');
       setError(null);
@@ -68,7 +75,10 @@ export default function ExpensesScreen() {
             <ListRow
               key={e.id}
               title={`${e.kind === 'ads' ? t('settings.kindAds') : t('settings.kindOther')} · ${formatPeriodRange(e.period_start, e.period_end, locale)}`}
-              subtitle={e.percent_bp != null ? t('settings.percentOfSales', { pct: formatPercentBp(e.percent_bp) }) : undefined}
+              subtitle={[
+                e.kind === 'ads' ? (e.product_name ?? t('settings.allProductsShort')) : null,
+                e.percent_bp != null ? t('settings.percentOfSales', { pct: formatPercentBp(e.percent_bp) }) : null,
+              ].filter(Boolean).join(' · ') || undefined}
               right={<Txt variant="headline" numeric>{formatMoney(e.amount_minor)}</Txt>}
               onPress={() => del.mutate(e.id)}
               last={i === items.length - 1}
@@ -98,6 +108,33 @@ export default function ExpensesScreen() {
           <MoneyField label={t('settings.amount')} value={amount} onChangeText={(v) => { setAmount(v); setError(null); }} error={error} />
         )}
         {mode === 'percent' ? <Txt variant="footnote" tone="tertiary">{t('settings.percentHint')}</Txt> : null}
+        {kind === 'ads' ? (
+          <View style={{ gap: spacing.sm }}>
+            <Txt variant="footnoteStrong" tone="secondary">{t('settings.expenseProduct')}</Txt>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t('settings.expenseProduct')}: ${product?.name ?? t('settings.allProducts')}`}
+              onPress={() => setPicking((v) => !v)}
+              style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
+                paddingHorizontal: spacing.lg, justifyContent: 'center' }}
+            >
+              <Txt variant="bodyMedium" numberOfLines={2}>{product?.name ?? t('settings.allProducts')}</Txt>
+            </Pressable>
+            {picking ? (
+              <View style={{ gap: spacing.sm }}>
+                <SearchField value={q} onChangeText={setQ} placeholder={t('settings.searchProduct')} />
+                <GroupCard>
+                  <ListRow title={t('settings.allProducts')} onPress={() => { setProduct(null); setPicking(false); }} last={productItems.length === 0} />
+                  {productItems.map((p, i) => (
+                    <ListRow key={p.product_id} title={p.name} subtitle={p.sku}
+                      onPress={() => { setProduct({ id: p.product_id, name: p.name }); setPicking(false); setQ(''); }}
+                      last={i === productItems.length - 1} />
+                  ))}
+                </GroupCard>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', gap: spacing.md }}>
           <View style={{ flex: 1 }}><TextField label={t('settings.periodFrom')} value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" /></View>
           <View style={{ flex: 1 }}><TextField label={t('settings.periodTo')} value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" /></View>

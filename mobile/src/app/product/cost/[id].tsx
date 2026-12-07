@@ -62,7 +62,7 @@ export default function CostScreen() {
       setDelivery((v) => v || minorToInput(del));
       setPackaging((v) => v || minorToInput(econ.packaging_minor ?? 0));
       setOther((v) => v || minorToInput(econ.other_cost_minor ?? 0));
-      setMarketing((v) => v || minorToInput(econ.marketing_minor ?? 0));
+      setMarketing((v) => v || minorToInput((econ.marketing_minor ?? 0) - (econ.ads_minor ?? 0)));
       return;
     }
     setPurchase((v) => v || minorToInput(current.purchase_minor));
@@ -75,7 +75,7 @@ export default function CostScreen() {
   // К-38: «Прибыль с продажи» пересчитывается при вводе — цена и вычеты Kaspi из экономики, затраты из полей
   const unitCosts = [purchase, delivery, packaging, other, marketing].reduce((s, v) => s + inputToMinor(v), 0);
   const livePreview = econ
-    ? econ.avg_price_minor - unitCosts - econ.commission_minor - econ.delivery_minor - (econ.tax_minor ?? 0)
+    ? econ.avg_price_minor - unitCosts - (econ.ads_minor ?? 0) - econ.commission_minor - econ.delivery_minor - (econ.tax_minor ?? 0)
     : null;
 
   const valid = (v: string) => v === '' || isMoneyInput(v);
@@ -134,6 +134,7 @@ export default function CostScreen() {
       <MoneyField label={t('cost.marketing')} value={marketing} onChangeText={setMarketing} />
       {econ && livePreview !== null ? (
         <Card style={{ gap: spacing.sm }}>
+          {econ.ads_minor ? <Line label={t('cost.adsFromExpenses')} value={formatMoney(-econ.ads_minor)} /> : null}
           <Line label={t('productDetail.commission', { pct: formatPercentBp(econ.commission_bp) })} value={formatMoney(-econ.commission_minor)} />
           <Line label={t('productDetail.delivery')} value={formatMoney(-econ.delivery_minor)} />
           {econ.tax_minor != null ? <Line label={t('profit.steps.tax')} value={formatMoney(-econ.tax_minor)} /> : null}

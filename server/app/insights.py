@@ -19,8 +19,8 @@ from .kaspi_tariffs import (DEFAULT_TIER, min_price_no_loss, promo_rate_bp, thre
                             without_vat)
 from .money import round_half_up_div
 from .periods import resolve
-from .reports import (SALE_STATUSES, ItemFact, ShopData, local_day, product_stats, rate_on, tax_rate_bp_on,
-                      unit_cost_on)
+from .reports import (SALE_STATUSES, ItemFact, ShopData, ads_by_product, local_day, product_stats, rate_on,
+                      tax_rate_bp_on, unit_cost_on)
 
 LEAK_MARGIN_BP = 300  # «около нуля»: маржа не больше 3 %
 CANCEL_LIMIT_BP = 300  # порог Kaspi: отмены по вине продавца — меньше 3 %
@@ -78,12 +78,14 @@ def money_insights(db: DbSession, data: ShopData, facts: list[ItemFact], now: da
     vat_payer = bool(getattr(shop, "vat_payer", False))
     tax_bp = tax_rate_bp_on(data.tax_rates, today)
     stats = product_stats(data, facts, period)
+    ads = ads_by_product(data, facts, period)  # К-38: реклама из «Расходов» — тоже затрата на штуку
 
     leaks, hints = [], []
     for pid, s in stats.items():
         unit_cost = unit_cost_on(data.versions.get(pid, []), today)
         if unit_cost is None or s.sold_qty <= 0 or s.net_sales <= 0:
             continue
+        unit_cost += round_half_up_div(ads.get(pid, 0), s.sold_qty)
         price = round_half_up_div(s.net_sales, s.sold_qty) if not vat_payer else None
         if price is None:  # плательщик НДС: net_sales без НДС — цену берём из фактов (с НДС)
             gross = sum(f.unit_price * f.qty for f in facts if f.product_id == pid and f.is_sale

@@ -970,6 +970,11 @@
       },
       "EconomicsOut": {
         "properties": {
+          "ads_minor": {
+            "default": 0,
+            "title": "Ads Minor",
+            "type": "integer"
+          },
           "avg_price_minor": {
             "title": "Avg Price Minor",
             "type": "integer"
@@ -1123,6 +1128,17 @@
             "format": "date",
             "title": "Period Start",
             "type": "string"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
           }
         },
         "required": [
@@ -1165,6 +1181,28 @@
           "period_start": {
             "title": "Period Start",
             "type": "string"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
           }
         },
         "required": [

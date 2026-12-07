@@ -413,7 +413,7 @@ def metrics_for(facts: list[ItemFact], orders: list[Order], tz: ZoneInfo, period
 
 
 def expenses_in(expenses: list[ExpenseEntry], period: Period,
-                net_sales_for: Callable[[Period], int] | None = None) -> dict[str, int]:
+                net_sales_for: Callable[..., int] | None = None) -> dict[str, int]:
     """Расходы магазина, распределённые по дням пропорционально; остаток округления — на последний день.
     К-37: расход «% от оборота» — процент от чистых продаж за дни пересечения периодов (net_sales_for);
     отрицательные продажи (возвратов больше) расходом не считаются."""
@@ -429,7 +429,14 @@ def expenses_in(expenses: list[ExpenseEntry], period: Period,
             continue
         pct = getattr(e, "percent_bp", None)
         if pct is not None:
-            sales = net_sales_for(Period(overlap_start, overlap_end)) if net_sales_for else 0
+            # К-38: реклама товара в «% от оборота» — от продаж этого товара
+            pid = getattr(e, "product_id", None)
+            if net_sales_for is None:
+                sales = 0
+            elif pid:
+                sales = net_sales_for(Period(overlap_start, overlap_end), pid)
+            else:
+                sales = net_sales_for(Period(overlap_start, overlap_end))
             out[e.kind] = out.get(e.kind, 0) + round_half_up_div(max(sales, 0) * pct, 10_000)
             continue
         share = round_half_up_div(e.amount_minor * overlap_days, total_days)
@@ -437,9 +444,77 @@ def expenses_in(expenses: list[ExpenseEntry], period: Period,
     return out
 
 
-def sales_for(data: ShopData, facts: list[ItemFact]) -> Callable[[Period], int]:
-    """Чистые продажи за период — для расходов «% от оборота» (К-37)."""
-    return lambda p: metrics_for(facts, data.orders, data.tz, p).net_sales
+def ads_by_product(data: ShopData, facts: list[ItemFact], period: Period) -> dict[str, int]:
+    """К-38 (владелец 7.12): реклама из «Расходов» — по товарам за период.
+
+    Расход с товаром — этому товару (сумма — доля дней пересечения; «% от оборота» — от продаж этого товара).
+    Расход без товара — всем товарам по доле чистых продаж за дни пересечения (остаток округления — крупнейшему).
+    Если продаж за пересечение нет, расход остаётся только на уровне магазина («Прибыль магазина»).
+    """
+    ads = [e for e in data.expenses if e.kind == "ads"]
+    if not ads:
+        return {}
+    net: dict[str, dict[date, int]] = defaultdict(lambda: defaultdict(int))
+    for f in facts:
+        if not f.is_sale:
+            continue
+        if f.sale_day is not None:
+            net[f.product_id][f.sale_day] += f.gross
+        for r in f.returns:
+            net[f.product_id][r.day] -= r.refund
+
+    def product_net(pid: str, start: date, end: date) -> int:
+        return sum(v for d, v in net.get(pid, {}).items() if start <= d <= end)
+
+    return _allocate_ads(data, facts, period, ads, net, product_net)
+
+
+def product_net_sales(facts: list[ItemFact], product_id: str, start: date, end: date) -> int:
+    """Чистые продажи товара за дни start..end (продажи минус возвраты по дню события)."""
+    total = 0
+    for f in facts:
+        if not f.is_sale or f.product_id != product_id:
+            continue
+        if f.sale_day is not None and start <= f.sale_day <= end:
+            total += f.gross
+        total -= sum(r.refund for r in f.returns if start <= r.day <= end)
+    return total
+
+
+def _allocate_ads(data: ShopData, facts: list[ItemFact], period: Period, ads: list, net: dict,
+                  product_net: Callable[[str, date, date], int]) -> dict[str, int]:
+    """Распределение рекламы по товарам (см. ads_by_product)."""
+    shop_sales = sales_for(data, facts)
+    out: dict[str, int] = defaultdict(int)
+    for e in ads:
+        start, end = max(e.period_start, period.start), min(e.period_end, period.end)
+        if end < start:
+            continue
+        target = getattr(e, "product_id", None)
+        if target is not None and target in data.products:
+            out[target] += expenses_in([e], period, shop_sales)["ads"]
+            continue
+        amount = expenses_in([e], period, shop_sales)["ads"]
+        shares = {pid: max(product_net(pid, start, end), 0) for pid in net}
+        total = sum(shares.values())
+        if amount <= 0 or total <= 0:
+            continue
+        parts = {pid: amount * s // total for pid, s in shares.items() if s > 0}
+        rest = amount - sum(parts.values())
+        if rest:
+            parts[max(parts, key=lambda p: shares[p])] += rest
+        for pid, v in parts.items():
+            out[pid] += v
+    return dict(out)
+
+
+def sales_for(data: ShopData, facts: list[ItemFact]) -> Callable[..., int]:
+    """Чистые продажи за период — для расходов «% от оборота» (К-37); с product_id — одного товара (К-38)."""
+    def sales(p: Period, product_id: str | None = None) -> int:
+        if product_id:
+            return product_net_sales(facts, product_id, p.start, p.end)
+        return metrics_for(facts, data.orders, data.tz, p).net_sales
+    return sales
 
 
 # ---------- товары ----------
@@ -483,6 +558,7 @@ def product_stats(data: ShopData, facts: list[ItemFact], period: Period) -> dict
                 else:
                     a["unknown"] = True
 
+    ads = ads_by_product(data, facts, period)  # К-38: реклама из «Расходов» уменьшает прибыль товара
     out: dict[str, ProductStats] = {}
     for pid, product in data.products.items():
         a = acc.get(pid)
@@ -491,8 +567,9 @@ def product_stats(data: ShopData, facts: list[ItemFact], period: Period) -> dict
             out[pid] = ProductStats(product, has_cost, 0, 0, 0, None, None, False)
             continue
         complete = a["complete_any"]
-        profit = a["profit"] if complete else None
-        margin = round_half_up_div(a["profit"] * 10_000, a["net_c"]) if complete and a["net_c"] > 0 else None
+        net_profit = a["profit"] - ads.get(pid, 0)
+        profit = net_profit if complete else None
+        margin = round_half_up_div(net_profit * 10_000, a["net_c"]) if complete and a["net_c"] > 0 else None
         out[pid] = ProductStats(product, has_cost, a["sold"], a["returned"], a["net"], profit, margin,
                                 complete and not a["unknown"])
     return out
@@ -540,6 +617,12 @@ def overview(data: ShopData, facts: list[ItemFact], period: Period, now: datetim
         "prev_sales": [prev.day_net.get(d, 0) for d in prev_days],
     }
     today_local = now.astimezone(data.tz).date()
+    # К-38 (владелец 7.12): прибыль на главном — после рекламы и прочих расходов магазина
+    sales = sales_for(data, facts)
+    exp_cur = expenses_in(data.expenses, period, sales)
+    exp_prev = expenses_in(data.expenses, prev_period, sales)
+    profit_cur = cur.profit - exp_cur["ads"] - exp_cur["other"]
+    profit_prev = prev.profit - exp_prev["ads"] - exp_prev["other"]
     return {
         "shop_id": data.shop.id,
         "period": {"from": period.start.isoformat(), "to": period.end.isoformat()},
@@ -549,8 +632,8 @@ def overview(data: ShopData, facts: list[ItemFact], period: Period, now: datetim
         "kpi": {
             "net_sales_minor": cur.net_sales,
             "net_sales_delta_bp": pct_bp(cur.net_sales, prev.net_sales),
-            "profit_minor": cur.profit,
-            "profit_delta_bp": pct_bp(cur.profit, prev.profit),
+            "profit_minor": profit_cur,
+            "profit_delta_bp": pct_bp(profit_cur, profit_prev),
             "coverage_bp": cur.coverage_bp,
             "orders_count": cur.orders_count,
             "orders_delta": cur.orders_count - prev.orders_count,
@@ -787,20 +870,22 @@ def product_detail(data: ShopData, facts: list[ItemFact], product: Product, peri
         pack_u = round_half_up_div(pack, units)
         other_u = round_half_up_div(other, units)
         mkt_u = round_half_up_div(mkt, units)
+        ads_u = round_half_up_div(ads_by_product(data, facts, period).get(product.id, 0), units)
         econ = {
             "avg_price_minor": round_half_up_div(sum(f.gross for f in done), units),
             "landed_minor": landed_u,
             "purchase_delivery_minor": landed_u - pack_u - other_u - mkt_u,  # вместе с тремя ниже — ровно landed
             "packaging_minor": pack_u,
             "other_cost_minor": other_u,
-            "marketing_minor": mkt_u,
+            "marketing_minor": mkt_u + ads_u,  # К-38: свой маркетинг на штуку + реклама из «Расходов»
+            "ads_minor": ads_u,
             "commission_bp": round_half_up_div(sum(f.commission or 0 for f in done) * 10_000,
                                                sum(f.gross for f in done)),
             "commission_minor": round_half_up_div(sum(f.commission or 0 for f in done), units),
             "delivery_minor": round_half_up_div(sum(f.delivery or 0 for f in done), units),
             "tax_minor": (round_half_up_div(sum(f.tax for f in done), units)
                           if any(f.tax_rate_bp is not None for f in done) else None),
-            "profit_per_unit_minor": round_half_up_div(sum(f.sale_profit or 0 for f in done), units),
+            "profit_per_unit_minor": round_half_up_div(sum(f.sale_profit or 0 for f in done), units) - ads_u,
         }
     returns_hist = [
         {"day": r.day.isoformat(), "qty": r.qty, "refund_minor": r.refund, "known": r.known}

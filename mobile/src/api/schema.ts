@@ -2204,6 +2204,11 @@ export interface components {
         };
         /** EconomicsOut */
         EconomicsOut: {
+            /**
+             * Ads Minor
+             * @default 0
+             */
+            ads_minor: number;
             /** Avg Price Minor */
             avg_price_minor: number;
             /** Commission Bp */
@@ -2275,6 +2280,8 @@ export interface components {
              * Format: date
              */
             period_start: string;
+            /** Product Id */
+            product_id?: string | null;
         };
         /** ExpenseOut */
         ExpenseOut: {
@@ -2290,6 +2297,10 @@ export interface components {
             period_end: string;
             /** Period Start */
             period_start: string;
+            /** Product Id */
+            product_id?: string | null;
+            /** Product Name */
+            product_name?: string | null;
         };
         /** ExpensesOut */
         ExpensesOut: {

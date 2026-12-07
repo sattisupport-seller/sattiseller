@@ -1502,6 +1502,7 @@ class ExpenseIn(BaseModel):
     percent: str | None = None  # К-37: «% от оборота» вместо суммы (например, «5» или «2,5»)
     period_start: date
     period_end: date
+    product_id: str | None = None  # К-38: реклама конкретного товара
 
 
 def _percent_bp(raw: str) -> int:
@@ -1529,8 +1530,10 @@ def expenses_list(shop_id: str, principal: Principal = Depends(get_principal),
         amount = r.amount_minor
         if r.percent_bp is not None:
             amount = expenses_in([r], Period(r.period_start, r.period_end), sales)[r.kind]
+        product = db.get(Product, r.product_id) if r.product_id else None
         items.append({"id": r.id, "kind": r.kind, "amount_minor": amount, "percent_bp": r.percent_bp,
-                      "period_start": r.period_start.isoformat(), "period_end": r.period_end.isoformat()})
+                      "period_start": r.period_start.isoformat(), "period_end": r.period_end.isoformat(),
+                      "product_id": r.product_id, "product_name": product.name if product else None})
     return {"items": items}
 
 
@@ -1543,7 +1546,11 @@ def expenses_create(shop_id: str, body: ExpenseIn, principal: Principal = Depend
     if (body.amount is None) == (body.percent is None):
         raise ApiError(422, "validation", "Укажите сумму или процент от оборота.")
     percent_bp = _percent_bp(body.percent) if body.percent is not None else None
-    e = ExpenseEntry(shop_id=shop.id, kind=body.kind, amount_minor=_minor(body.amount) if body.amount is not None else 0,
+    if body.product_id is not None:
+        if body.kind != "ads":
+            raise ApiError(422, "validation", "Товар указывается только для рекламы.")
+        _product_of_shop(db, shop, body.product_id)
+    e = ExpenseEntry(product_id=body.product_id, shop_id=shop.id, kind=body.kind, amount_minor=_minor(body.amount) if body.amount is not None else 0,
                      percent_bp=percent_bp, period_start=body.period_start, period_end=body.period_end, source="manual")
     db.add(e)
     db.commit()
