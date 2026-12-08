@@ -3,7 +3,8 @@
 #   scripts\qa-stand.ps1            — поднять всё
 #   scripts\qa-stand.ps1 -FreshDb   — заново скопировать demo_phone.db → qa_test.db
 #   scripts\qa-stand.ps1 -Web       — дополнительно Expo web :8091 (для iPhone-размеров в Playwright)
-param([switch]$FreshDb, [switch]$Web)
+#   scripts\qa-stand.ps1 -Clear     — Metro с очисткой кэша (expo start -c), после больших правок
+param([switch]$FreshDb, [switch]$Web, [switch]$Clear)
 $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path $PSScriptRoot
@@ -45,9 +46,9 @@ Write-Host 'Сервер :8010: готов'
 $mobile = Join-Path $Root 'mobile'
 if (-not (Wait-Url 'http://127.0.0.1:8090/status' 1)) {
     $cmd = "`$env:EXPO_PUBLIC_API_URL='http://10.0.2.2:8010/v1'; Remove-Item Env:CI -ErrorAction SilentlyContinue; " +
-        "Set-Location '$mobile'; npx expo start --localhost --port 8090"
+        "Set-Location '$mobile'; npx expo start --localhost --port 8090" + $(if ($Clear) { ' -c' } else { '' })
     Start-Process powershell -ArgumentList '-NoExit','-Command',$cmd -WindowStyle Minimized
-    if (-not (Wait-Url 'http://127.0.0.1:8090/status' 120)) { throw 'Metro :8090 не поднялся' }
+    if (-not (Wait-Url 'http://127.0.0.1:8090/status' 180)) { throw 'Metro :8090 не поднялся' }
 }
 & $adb reverse tcp:8090 tcp:8090 | Out-Null
 Write-Host 'Metro :8090: готов'
