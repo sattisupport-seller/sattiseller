@@ -765,6 +765,8 @@ def order_detail(data: ShopData, facts: list[ItemFact], order: Order) -> dict:
             "gross_minor": f.gross,
             "commission_minor": f.commission,
             "commission_source": _rate_label(f.rate_source),
+            # Этап 2: доставка уже вычтена в profit_minor — отдаём её, чтобы строки «Деньги по заказу» сходились
+            "delivery_minor": f.delivery,
             # налог показываем только если ставка задана на дату заказа (ТЗ 2.1, раздел 7.2)
             "tax_minor": f.tax if f.tax_rate_bp is not None else None,
             "tax_rate_bp": f.tax_rate_bp,

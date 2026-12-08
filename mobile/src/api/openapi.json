@@ -1936,6 +1936,17 @@
             "title": "Cost Source",
             "type": "string"
           },
+          "delivery_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Minor"
+          },
           "gross_minor": {
             "title": "Gross Minor",
             "type": "integer"

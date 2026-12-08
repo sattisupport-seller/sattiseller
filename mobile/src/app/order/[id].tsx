@@ -39,10 +39,12 @@ export default function OrderScreen() {
   }
 
   const gross = sumMinor(data.items, (i) => i.gross_minor);
-  const commission = data.items.reduce((s, i) => s + (i.commission_minor ?? 0), 0);
-  const landed = data.items.reduce((s, i) => s + (i.landed_minor ?? 0), 0);
+  const commission = sumMinor(data.items, (i) => i.commission_minor ?? 0);
+  const landed = sumMinor(data.items, (i) => i.landed_minor ?? 0);
+  const delivery = sumMinor(data.items, (i) => i.delivery_minor ?? 0);
+  const tax = sumMinor(data.items, (i) => i.tax_minor ?? 0);
   const profitKnown = data.items.every((i) => i.profit_minor !== null);
-  const profit = data.items.reduce((s, i) => s + (i.profit_minor ?? 0), 0);
+  const profit = sumMinor(data.items, (i) => i.profit_minor ?? 0);
 
   return (
     <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
@@ -74,8 +76,12 @@ export default function OrderScreen() {
           <Row label={t('orderDetail.gross')} value={formatMoney(gross)} />
           <Row label={t('orderDetail.landed')} value={formatMoney(landed, 'none')} />
           <Row label={t('orderDetail.commission')} value={formatMoney(commission)} />
+          {/* Этап 2: доставка за счёт продавца входит в прибыль — без этой строки «Деньги по заказу» не сходились */}
+          {data.items.some((i) => i.delivery_minor != null) ? (
+            <Row label={t('productDetail.delivery')} value={formatMoney(delivery)} />
+          ) : null}
           {data.items.some((i) => i.tax_minor != null) ? (
-            <Row label={t('profit.steps.tax')} value={formatMoney(-data.items.reduce((s, i) => s + (i.tax_minor ?? 0), 0))} />
+            <Row label={t('profit.steps.tax')} value={formatMoney(-tax)} />
           ) : null}
           <Row label={t('orderDetail.profit')} value={profitKnown ? formatMoney(profit, 'auto') : '—'} strong tone={profitKnown && profit < 0 ? 'danger' : 'primary'} />
           <Txt variant="footnote" tone="tertiary">

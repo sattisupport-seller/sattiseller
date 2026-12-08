@@ -124,6 +124,7 @@ class OrderItemOut(BaseModel):
     gross_minor: int
     commission_minor: int | None
     commission_source: str
+    delivery_minor: int | None = None  # доставка покупателю за счёт продавца (уже входит в profit_minor)
     tax_minor: int | None = None
     tax_rate_bp: int | None = None
     landed_minor: int | None

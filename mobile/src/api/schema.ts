@@ -2560,6 +2560,8 @@ export interface components {
             commission_source: string;
             /** Cost Source */
             cost_source: string;
+            /** Delivery Minor */
+            delivery_minor?: number | null;
             /** Gross Minor */
             gross_minor: number;
             /** Landed Minor */
