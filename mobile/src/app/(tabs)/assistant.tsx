@@ -13,7 +13,7 @@ import { TabHeader } from '@/components/ui/Header';
 import { IconButton } from '@/components/ui/IconButton';
 import { Badge, Banner, Chip, GroupCard, ListRow, Section, type Tone } from '@/components/ui/Surfaces';
 import { Txt } from '@/components/ui/Text';
-import { Sheet, useToast } from '@/components/ui/Overlays';
+import { contentColumn, Sheet, useToast } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
@@ -108,7 +108,7 @@ export default function AssistantScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>{/* К-36: на вкладке без шапки смещение не нужно — 90 давало пустую полосу над клавиатурой */}
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, paddingTop: spacing.sm }}
+        contentContainerStyle={{ ...contentColumn, paddingBottom: spacing.lg }}
         keyboardShouldPersistTaps="handled"
       >
         <TabHeader
