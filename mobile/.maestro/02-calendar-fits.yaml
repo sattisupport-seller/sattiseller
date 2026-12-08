@@ -1,0 +1,26 @@
+# Календарь периода: лист открывается, оба поля и «Применить» видны над клавиатурой, ошибка показывается у поля.
+appId: host.exp.exponent
+---
+- runFlow: 01-demo-overview.yaml
+- scrollUntilVisible:
+    element:
+      text: "7 дн"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    text: "Период"
+    index: 1
+- extendedWaitUntil:
+    visible: "Применить"
+    timeout: 20000
+- tapOn:
+    text: "2026-11-01"
+- inputText: "2026-11-30"
+- tapOn:
+    text: "2026-11-19"
+- inputText: "2026-11-01"
+- assertVisible: "Применить"
+- tapOn: "Применить"
+- assertVisible: "Применить"   # «с» позже «по» — лист не закрылся, ошибка у поля
+- pressKey: Back
+- pressKey: Back

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 
 import { useDeleteExpense, useExpenses, useProducts, useSaveExpense } from '@/api/hooks';
 import { ApiError } from '@/api/client';
@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/Button';
 import { MoneyField, SearchField, Segmented, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Card, GroupCard, ListRow } from '@/components/ui/Surfaces';
-import { EmptyState, ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, useToast, contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatMoney, formatPercentBp, formatPeriodRange, isMoneyInput, todayAlmaty } from '@/lib/format';
+import { layout, radii, radii as radiiT, sizes } from '@/theme/tokens';
 
 const PERCENT = /^\d{1,3}([.,]\d{1,2})?$/;
 
@@ -61,86 +62,89 @@ export default function ExpensesScreen() {
     }
   };
 
-  if (list.isLoading) return <View style={{ padding: spacing.lg }}><Skeleton height={60} radius={16} /></View>;
+  if (list.isLoading) return <View style={{ padding: spacing.lg }}><Skeleton height={sizes.skeletonRow} radius={radii.lg} /></View>;
   if (list.isError) return <ErrorState title={t('common.errorTitle')} onRetry={() => list.refetch()} />;
   const items = list.data?.items ?? [];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
-      <Txt variant="footnote" tone="secondary">{t('settings.expensesHint')}</Txt>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
+        <Txt variant="footnote" tone="secondary">{t('settings.expensesHint')}</Txt>
 
-      {items.length === 0 ? <EmptyState title={t('settings.expensesEmpty')} /> : (
-        <GroupCard>
-          {items.map((e, i) => (
-            <ListRow
-              key={e.id}
-              title={`${e.kind === 'ads' ? t('settings.kindAds') : t('settings.kindOther')} · ${formatPeriodRange(e.period_start, e.period_end, locale)}`}
-              subtitle={[
-                e.kind === 'ads' ? (e.product_name ?? t('settings.allProductsShort')) : null,
-                e.percent_bp != null ? t('settings.percentOfSales', { pct: formatPercentBp(e.percent_bp) }) : null,
-              ].filter(Boolean).join(' · ') || undefined}
-              right={<Txt variant="headline" numeric>{formatMoney(e.amount_minor)}</Txt>}
-              onPress={() => del.mutate(e.id)}
-              last={i === items.length - 1}
-            />
-          ))}
-        </GroupCard>
-      )}
-
-      <Card style={{ gap: spacing.md }}>
-        <Txt variant="title3">{t('settings.addExpense')}</Txt>
-        <Segmented
-          accessibilityLabel={t('settings.addExpense')}
-          value={kind}
-          options={[{ value: 'ads' as Kind, label: t('settings.kindAds') }, { value: 'other' as Kind, label: t('settings.kindOther') }]}
-          onChange={setKind}
-        />
-        <Segmented
-          accessibilityLabel={t('settings.expenseMode')}
-          value={mode}
-          options={[{ value: 'sum' as Mode, label: t('settings.modeSum') }, { value: 'percent' as Mode, label: t('settings.modePercent') }]}
-          onChange={(m) => { setMode(m); setAmount(''); setError(null); }}
-        />
-        {mode === 'percent' ? (
-          <TextField label={t('settings.percentLabel')} value={amount} onChangeText={(v) => { setAmount(v); setError(null); }}
-            keyboardType="decimal-pad" placeholder="5" error={error ?? undefined} />
-        ) : (
-          <MoneyField label={t('settings.amount')} value={amount} onChangeText={(v) => { setAmount(v); setError(null); }} error={error} />
+        {items.length === 0 ? <EmptyState title={t('settings.expensesEmpty')} /> : (
+          <GroupCard>
+            {items.map((e, i) => (
+              <ListRow
+                key={e.id}
+                title={`${e.kind === 'ads' ? t('settings.kindAds') : t('settings.kindOther')} · ${formatPeriodRange(e.period_start, e.period_end, locale)}`}
+                subtitle={[
+                  e.kind === 'ads' ? (e.product_name ?? t('settings.allProductsShort')) : null,
+                  e.percent_bp != null ? t('settings.percentOfSales', { pct: formatPercentBp(e.percent_bp) }) : null,
+                ].filter(Boolean).join(' · ') || undefined}
+                right={<Txt variant="headline" numeric>{formatMoney(e.amount_minor)}</Txt>}
+                onPress={() => del.mutate(e.id)}
+                last={i === items.length - 1}
+              />
+            ))}
+          </GroupCard>
         )}
-        {mode === 'percent' ? <Txt variant="footnote" tone="tertiary">{t('settings.percentHint')}</Txt> : null}
-        {kind === 'ads' ? (
-          <View style={{ gap: spacing.sm }}>
-            <Txt variant="footnoteStrong" tone="secondary">{t('settings.expenseProduct')}</Txt>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t('settings.expenseProduct')}: ${product?.name ?? t('settings.allProducts')}`}
-              onPress={() => setPicking((v) => !v)}
-              style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
-                paddingHorizontal: spacing.lg, justifyContent: 'center' }}
-            >
-              <Txt variant="bodyMedium" numberOfLines={2}>{product?.name ?? t('settings.allProducts')}</Txt>
-            </Pressable>
-            {picking ? (
-              <View style={{ gap: spacing.sm }}>
-                <SearchField value={q} onChangeText={setQ} placeholder={t('settings.searchProduct')} />
-                <GroupCard>
-                  <ListRow title={t('settings.allProducts')} onPress={() => { setProduct(null); setPicking(false); }} last={productItems.length === 0} />
-                  {productItems.map((p, i) => (
-                    <ListRow key={p.product_id} title={p.name} subtitle={p.sku}
-                      onPress={() => { setProduct({ id: p.product_id, name: p.name }); setPicking(false); setQ(''); }}
-                      last={i === productItems.length - 1} />
-                  ))}
-                </GroupCard>
-              </View>
-            ) : null}
+
+        <Card style={{ gap: spacing.md }}>
+          <Txt variant="title3">{t('settings.addExpense')}</Txt>
+          <Segmented
+            accessibilityLabel={t('settings.addExpense')}
+            value={kind}
+            options={[{ value: 'ads' as Kind, label: t('settings.kindAds') }, { value: 'other' as Kind, label: t('settings.kindOther') }]}
+            onChange={setKind}
+          />
+          <Segmented
+            accessibilityLabel={t('settings.expenseMode')}
+            value={mode}
+            options={[{ value: 'sum' as Mode, label: t('settings.modeSum') }, { value: 'percent' as Mode, label: t('settings.modePercent') }]}
+            onChange={(m) => { setMode(m); setAmount(''); setError(null); }}
+          />
+          {mode === 'percent' ? (
+            <TextField label={t('settings.percentLabel')} value={amount} onChangeText={(v) => { setAmount(v); setError(null); }}
+              keyboardType="decimal-pad" placeholder="5" error={error ?? undefined} />
+          ) : (
+            <MoneyField label={t('settings.amount')} value={amount} onChangeText={(v) => { setAmount(v); setError(null); }} error={error} />
+          )}
+          {mode === 'percent' ? <Txt variant="footnote" tone="tertiary">{t('settings.percentHint')}</Txt> : null}
+          {kind === 'ads' ? (
+            <View style={{ gap: spacing.sm }}>
+              <Txt variant="footnoteStrong" tone="secondary">{t('settings.expenseProduct')}</Txt>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t('settings.expenseProduct')}: ${product?.name ?? t('settings.allProducts')}`}
+                onPress={() => setPicking((v) => !v)}
+                style={{ minHeight: sizes.touchAndroid, borderRadius: radiiT.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
+                  paddingHorizontal: spacing.lg, justifyContent: 'center' }}
+              >
+                <Txt variant="bodyMedium" numberOfLines={2}>{product?.name ?? t('settings.allProducts')}</Txt>
+              </Pressable>
+              {picking ? (
+                <View style={{ gap: spacing.sm }}>
+                  <SearchField value={q} onChangeText={setQ} placeholder={t('settings.searchProduct')} />
+                  <GroupCard>
+                    <ListRow title={t('settings.allProducts')} onPress={() => { setProduct(null); setPicking(false); }} last={productItems.length === 0} />
+                    {productItems.map((p, i) => (
+                      <ListRow key={p.product_id} title={p.name} subtitle={p.sku}
+                        onPress={() => { setProduct({ id: p.product_id, name: p.name }); setPicking(false); setQ(''); }}
+                        last={i === productItems.length - 1} />
+                    ))}
+                  </GroupCard>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {/* Даты рядом, а на узком экране / крупном шрифте — друг под другом (дата не обрезается слева) */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodFrom')} value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" /></View>
+            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodTo')} value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" /></View>
           </View>
-        ) : null}
-        <View style={{ flexDirection: 'row', gap: spacing.md }}>
-          <View style={{ flex: 1 }}><TextField label={t('settings.periodFrom')} value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" /></View>
-          <View style={{ flex: 1 }}><TextField label={t('settings.periodTo')} value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" /></View>
-        </View>
-        <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
-      </Card>
-    </ScrollView>
+          <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
+        </Card>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

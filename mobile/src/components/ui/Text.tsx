@@ -1,27 +1,10 @@
 import { Text as RNText, type StyleProp, type TextProps, type TextStyle } from 'react-native';
 
+import { fontScale, typography as typographyTokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-// Стили текста из docs/design.md, раздел 4.2.
-export const typography = {
-  display: { size: 32, line: 38, weight: 'bold', tracking: -0.5 },
-  title1: { size: 28, line: 34, weight: 'bold', tracking: -0.3 },
-  title2: { size: 22, line: 28, weight: 'semibold', tracking: -0.2 },
-  title3: { size: 18, line: 24, weight: 'semibold', tracking: 0 },
-  kpi: { size: 26, line: 32, weight: 'semibold', tracking: -0.3 },
-  headline: { size: 16, line: 22, weight: 'semibold', tracking: 0 },
-  body: { size: 16, line: 22, weight: 'regular', tracking: 0 },
-  bodyMedium: { size: 16, line: 22, weight: 'medium', tracking: 0 },
-  subhead: { size: 14, line: 20, weight: 'regular', tracking: 0 },
-  subheadMedium: { size: 14, line: 20, weight: 'medium', tracking: 0 },
-  footnote: { size: 13, line: 18, weight: 'regular', tracking: 0 },
-  footnoteStrong: { size: 13, line: 18, weight: 'semibold', tracking: 0 },
-  caption: { size: 12, line: 16, weight: 'medium', tracking: 0 },
-  captionStrong: { size: 12, line: 16, weight: 'semibold', tracking: 0 },
-  tabLabel: { size: 11, line: 14, weight: 'medium', tracking: 0 },
-  buttonL: { size: 16, line: 20, weight: 'semibold', tracking: 0 },
-  buttonS: { size: 14, line: 18, weight: 'semibold', tracking: 0 },
-} as const;
+// Стили текста из docs/design.md, раздел 4.2 — значения в theme/tokens.ts.
+export const typography = typographyTokens;
 
 export type TextVariant = keyof typeof typography;
 export type TextTone = 'primary' | 'secondary' | 'tertiary' | 'disabled' | 'success' | 'danger' | 'warning' | 'info' | 'onPrimary' | 'primaryText';
@@ -34,13 +17,22 @@ type Props = TextProps & {
   style?: StyleProp<TextStyle>;
 };
 
-export function Txt({ variant = 'body', tone = 'primary', align, numeric, style, ...rest }: Props) {
+// Предел увеличения шрифта (docs/design.md, 4.3): KPI и подписи вкладок — до 1,4×, кнопки — до 1,6×, текст — до 2×.
+function maxScale(variant: TextVariant): number {
+  if (variant === 'kpi') return fontScale.kpi;
+  if (variant === 'tabLabel') return fontScale.tab;
+  if (variant === 'buttonL' || variant === 'buttonS' || variant === 'caption' || variant === 'captionStrong') return fontScale.control;
+  return fontScale.text;
+}
+
+export function Txt({ variant = 'body', tone = 'primary', align, numeric, style, maxFontSizeMultiplier, ...rest }: Props) {
   const { colors, fonts } = useTheme();
   const v = typography[variant];
   const color = toneColor(tone, colors);
   const family = weightFamily(v.weight, fonts);
   return (
     <RNText
+      maxFontSizeMultiplier={maxFontSizeMultiplier ?? maxScale(variant)}
       {...rest}
       style={[
         {

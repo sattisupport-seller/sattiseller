@@ -1,18 +1,20 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 
 import { useMissingCosts, useProduct, useSaveCost, useCancelCost, type CostInput } from '@/api/hooks';
 import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
-import { useToast } from '@/components/ui/Overlays';
+import { useToast, contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
 import { Card } from '@/components/ui/Surfaces';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
+import { minorToInput, previewProfitPerSale, unitCostsFromInputs } from '@/lib/calc';
 import { formatMoney, formatPercentBp, isMoneyInput } from '@/lib/format';
+import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
 type Mode = 'all' | 'today' | 'date';
 
@@ -73,10 +75,8 @@ export default function CostScreen() {
   }, [current, econ]);
 
   // К-38: «Прибыль с продажи» пересчитывается при вводе — цена и вычеты Kaspi из экономики, затраты из полей
-  const unitCosts = [purchase, delivery, packaging, other, marketing].reduce((s, v) => s + inputToMinor(v), 0);
-  const livePreview = econ
-    ? econ.avg_price_minor - unitCosts - (econ.ads_minor ?? 0) - econ.commission_minor - econ.delivery_minor - (econ.tax_minor ?? 0)
-    : null;
+  const unitCosts = unitCostsFromInputs([purchase, delivery, packaging, other, marketing]);
+  const livePreview = econ ? previewProfitPerSale(econ, unitCosts) : null;
 
   const valid = (v: string) => v === '' || isMoneyInput(v);
   const submit = async () => {
@@ -120,101 +120,97 @@ export default function CostScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
-      <Txt variant="footnote" tone="tertiary">{t('cost.unitHint')}</Txt>
-      {econ ? (
-        <Card>
-          <Line label={t('productDetail.avgPrice')} value={formatMoney(econ.avg_price_minor)} />
-        </Card>
-      ) : null}
-      <MoneyField label={t('cost.purchase')} value={purchase} onChangeText={(v) => { setPurchase(v); setError(null); }} error={error} />
-      <MoneyField label={t('cost.deliveryWh')} value={delivery} onChangeText={setDelivery} />
-      <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={setPackaging} />
-      <MoneyField label={t('cost.other')} value={other} onChangeText={setOther} />
-      <MoneyField label={t('cost.marketing')} value={marketing} onChangeText={setMarketing} />
-      {econ && livePreview !== null ? (
-        <Card style={{ gap: spacing.sm }}>
-          {econ.ads_minor ? <Line label={t('cost.adsFromExpenses')} value={formatMoney(-econ.ads_minor)} /> : null}
-          <Line label={t('productDetail.commission', { pct: formatPercentBp(econ.commission_bp) })} value={formatMoney(-econ.commission_minor)} />
-          <Line label={t('productDetail.delivery')} value={formatMoney(-econ.delivery_minor)} />
-          {econ.tax_minor != null ? <Line label={t('profit.steps.tax')} value={formatMoney(-econ.tax_minor)} /> : null}
-          <View style={{ height: 1, backgroundColor: colors.divider }} />
-          <Line label={t('productDetail.profitPerSale')} value={formatMoney(livePreview, 'auto')} strong />
-          <Txt variant="footnote" tone="tertiary">{t('cost.fromKaspi')}</Txt>
-        </Card>
-      ) : null}
-      {needsStock ? (
-        <TextField
-          label={t('cost.stock')}
-          value={stockValue}
-          onChangeText={(v) => { setStock(v.replace(/\D/g, '').slice(0, 7)); setError(null); }}
-          keyboardType="number-pad"
-          hint={stockHint !== null && stock === null ? t('cost.stockFromPrice') : t('cost.stockHint')}
-        />
-      ) : null}
-
-      <View style={{ gap: spacing.sm }}>
-        <Txt variant="footnoteStrong" tone="secondary">{t('cost.effectiveFrom')}</Txt>
-        {([
-          { value: 'all', label: t('cost.allHistory'), show: true },
-          { value: 'today', label: t('cost.fromToday'), show: true },
-          { value: 'date', label: t('cost.pickDate'), show: true },
-        ] as { value: Mode; label: string; show: boolean }[])
-          .filter((o) => o.show)
-          .map((o) => (
-            <Pressable
-              key={o.value}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: mode === o.value }}
-              onPress={() => setMode(o.value)}
-              style={{
-                minHeight: 48,
-                borderRadius: radii.md,
-                borderWidth: 1,
-                borderColor: mode === o.value ? colors.primary : colors.border,
-                backgroundColor: mode === o.value ? colors.primarySoft : colors.surface,
-                paddingHorizontal: spacing.lg,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Txt variant="bodyMedium">{o.label}</Txt>
-              <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: mode === o.value ? colors.primary : colors.borderStrong, backgroundColor: mode === o.value ? colors.primary : 'transparent' }} />
-            </Pressable>
-          ))}
-        {mode === 'date' ? (
-          <TextField value={date} onChangeText={setDate} placeholder="2026-11-19" keyboardType="numbers-and-punctuation" />
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
+        <Txt variant="footnote" tone="tertiary">{t('cost.unitHint')}</Txt>
+        {econ ? (
+          <Card>
+            <Line label={t('productDetail.avgPrice')} value={formatMoney(econ.avg_price_minor)} />
+          </Card>
         ) : null}
-      </View>
+        <MoneyField label={t('cost.purchase')} value={purchase} onChangeText={(v) => { setPurchase(v); setError(null); }} error={error} />
+        <MoneyField label={t('cost.deliveryWh')} value={delivery} onChangeText={setDelivery} />
+        <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={setPackaging} />
+        <MoneyField label={t('cost.other')} value={other} onChangeText={setOther} />
+        <MoneyField label={t('cost.marketing')} value={marketing} onChangeText={setMarketing} />
+        {econ && livePreview !== null ? (
+          <Card style={{ gap: spacing.sm }}>
+            {econ.ads_minor ? <Line label={t('cost.adsFromExpenses')} value={formatMoney(-econ.ads_minor)} /> : null}
+            <Line label={t('productDetail.commission', { pct: formatPercentBp(econ.commission_bp) })} value={formatMoney(-econ.commission_minor)} />
+            <Line label={t('productDetail.delivery')} value={formatMoney(-econ.delivery_minor)} />
+            {econ.tax_minor != null ? <Line label={t('profit.steps.tax')} value={formatMoney(-econ.tax_minor)} /> : null}
+            <View style={{ height: sizes.hairline, backgroundColor: colors.divider }} />
+            <Line label={t('productDetail.profitPerSale')} value={formatMoney(livePreview, 'auto')} strong />
+            <Txt variant="footnote" tone="tertiary">{t('cost.fromKaspi')}</Txt>
+          </Card>
+        ) : null}
+        {needsStock ? (
+          <TextField
+            label={t('cost.stock')}
+            value={stockValue}
+            onChangeText={(v) => { setStock(v.replace(/\D/g, '').slice(0, 7)); setError(null); }}
+            keyboardType="number-pad"
+            hint={stockHint !== null && stock === null ? t('cost.stockFromPrice') : t('cost.stockHint')}
+          />
+        ) : null}
 
-      <Card>
-        <Txt variant="subhead" tone="secondary">
-          {mode === 'today' ? t('cost.noRecalc') : t('cost.recalc', { count: soldCount })}
-        </Txt>
-      </Card>
+        <View style={{ gap: spacing.sm }}>
+          <Txt variant="footnoteStrong" tone="secondary">{t('cost.effectiveFrom')}</Txt>
+          {([
+            { value: 'all', label: t('cost.allHistory'), show: true },
+            { value: 'today', label: t('cost.fromToday'), show: true },
+            { value: 'date', label: t('cost.pickDate'), show: true },
+          ] as { value: Mode; label: string; show: boolean }[])
+            .filter((o) => o.show)
+            .map((o) => (
+              <Pressable
+                key={o.value}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: mode === o.value }}
+                onPress={() => setMode(o.value)}
+                style={{
+                  minHeight: sizes.touchAndroid,
+                  borderRadius: radii.md,
+                  borderWidth: 1,
+                  borderColor: mode === o.value ? colors.primary : colors.border,
+                  backgroundColor: mode === o.value ? colors.primarySoft : colors.surface,
+                  paddingHorizontal: spacing.lg,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <Txt variant="bodyMedium">{o.label}</Txt>
+                <View style={{ width: sizes.radio, height: sizes.radio, borderRadius: sizes.radio / 2, borderWidth: 2, borderColor: mode === o.value ? colors.primary : colors.borderStrong, backgroundColor: mode === o.value ? colors.primary : 'transparent' }} />
+              </Pressable>
+            ))}
+          {mode === 'date' ? (
+            <TextField value={date} onChangeText={setDate} placeholder="2026-11-19" keyboardType="numbers-and-punctuation" />
+          ) : null}
+        </View>
 
-      <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
-    </ScrollView>
+        <Card>
+          <Txt variant="subhead" tone="secondary">
+            {mode === 'today' ? t('cost.noRecalc') : t('cost.recalc', { count: soldCount })}
+          </Txt>
+        </Card>
+
+        {/* Ошибка повторяется у кнопки: верхнее поле могло уйти за экран, и нажатие выглядело «ничего не произошло» */}
+        {error ? (
+          <Txt variant="footnote" tone="danger" accessibilityLiveRegion="polite" accessibilityRole="alert">{error}</Txt>
+        ) : null}
+        <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 // 170000 → «1700», 190050 → «1900.5»
-function minorToInput(minor: number): string {
-  return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2).replace(/0$/, '');
-}
-
-// «1 900,5» → 190050; пустое или неверное — 0 (только для предпросмотра, сохранение проверяет отдельно)
-function inputToMinor(text: string): number {
-  const v = Number(text.replace(/[\s\u00a0]/g, '').replace(',', '.'));
-  return Number.isFinite(v) ? Math.round(v * 100) : 0;
-}
-
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'}>{label}</Txt>
-      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric>{value}</Txt>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md }}>
+      <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
+      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right" style={{ flexShrink: 1, maxWidth: '60%' }}>{value}</Txt>
     </View>
   );
 }

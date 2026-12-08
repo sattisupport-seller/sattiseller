@@ -9,6 +9,8 @@ import { enablePush } from '@/lib/push';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
+import { contentColumn } from '@/components/ui/Overlays';
+import { layout, sizes } from '@/theme/tokens';
 
 type Key = keyof NotificationPrefs;
 
@@ -40,7 +42,7 @@ export default function NotificationsScreen() {
   };
 
   const row = (key: Key, label: string) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56,
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: sizes.listRow,
       paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
       <Txt variant="bodyMedium" style={{ flex: 1, paddingRight: spacing.md }}>{label}</Txt>
       <Switch
@@ -54,7 +56,7 @@ export default function NotificationsScreen() {
   );
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
       <GroupCard>
         {row('product_in_minus', t('settings.notifMinus'))}
         {row('weekly_summary', t('settings.notifWeekly'))}

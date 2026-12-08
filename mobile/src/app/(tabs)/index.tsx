@@ -22,6 +22,7 @@ import {
   formatTimeAlmaty, todayAlmaty,
 } from '@/lib/format';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { iconSize, sizes, spacing as sp, radii as radiiT } from '@/theme/tokens';
 
 type Preset = '7d' | '30d' | '90d' | 'today';
 
@@ -97,7 +98,7 @@ export default function OverviewScreen() {
           }
           right={
             <IconButton label={t('settings.howTitle')} onPress={() => router.push('/settings/how-profit')}>
-              <CircleHelp size={24} color={colors.textSecondary} />
+              <CircleHelp size={iconSize.lg} color={colors.textSecondary} />
             </IconButton>
           }
         />
@@ -126,7 +127,7 @@ export default function OverviewScreen() {
             />
           </View>
           <IconButton label={t('overview.onlyPeriod')} onPress={() => setCalendarOpen(true)}>
-            <CalendarDays size={22} color={colors.textSecondary} />
+            <CalendarDays size={iconSize.lg} color={colors.textSecondary} />
           </IconButton>
         </View>
         {rangeLabel ? <Txt variant="footnote" tone="tertiary" style={{ marginTop: spacing.sm }}>{rangeLabel}</Txt> : null}
@@ -275,8 +276,8 @@ export default function OverviewScreen() {
                   style={{ marginTop: spacing['2xl'], backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                    <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <Sparkles size={20} color={colors.onPrimarySoft} />
+                    <View style={{ width: sizes.avatar, height: sizes.avatar, borderRadius: sizes.avatar / 2, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Sparkles size={iconSize.md} color={colors.onPrimarySoft} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Txt variant="headline">
@@ -333,9 +334,10 @@ function KpiBox({ title, value, delta, deltaCount, deltaLabel, footer, badWhenUp
     else tone = badWhenUp ? (up ? 'danger' : 'success') : up ? 'success' : 'danger';
   }
   return (
-    <Card style={{ flex: 1, minHeight: 116, gap: 6, padding: spacing.md }} accessibilityLabel={`${title}: ${value}${deltaText ? `, ${deltaText}` : ''}`}>
+    <Card style={{ flex: 1, minWidth: 0, minHeight: sizes.kpiCard, gap: sp.sm, padding: spacing.md }} accessibilityLabel={`${title}: ${value}${deltaText ? `, ${deltaText}` : ''}`}>
       <Txt variant="footnoteStrong" tone="secondary">{title}</Txt>
-      <Txt variant="kpi" numeric>{value}</Txt>
+      {/* Большие суммы: уменьшаются, чтобы влезть в карточку, а не переносятся по цифре */}
+      <Txt variant="kpi" numeric numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{value}</Txt>
       {deltaText ? (
         <Txt variant="captionStrong" tone={tone}>
           {deltaText}
@@ -348,18 +350,18 @@ function KpiBox({ title, value, delta, deltaCount, deltaLabel, footer, badWhenUp
 }
 
 function OverviewSkeleton() {
-  const { spacing } = useTheme();
+  const { spacing, radii, sizes } = useTheme();
   return (
     <View style={{ gap: spacing.md, marginTop: spacing.md }}>
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
-        <Skeleton height={116} radius={16} />
-        <Skeleton height={116} radius={16} />
+        <Skeleton height={sizes.kpiCard} radius={radii.lg} />
+        <Skeleton height={sizes.kpiCard} radius={radii.lg} />
       </View>
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
-        <Skeleton height={116} radius={16} />
-        <Skeleton height={116} radius={16} />
+        <Skeleton height={sizes.kpiCard} radius={radii.lg} />
+        <Skeleton height={sizes.kpiCard} radius={radii.lg} />
       </View>
-      <Skeleton height={200} radius={16} />
+      <Skeleton height={sizes.chart} radius={radii.lg} />
     </View>
   );
 }

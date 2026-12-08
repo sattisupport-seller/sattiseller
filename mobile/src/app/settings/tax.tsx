@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Switch, View } from 'react-native';
 
 import { useSaveTax, useSetVatPayer, useShops, useTax } from '@/api/hooks';
 import { ApiError } from '@/api/client';
@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Chip, GroupCard, ListRow, Card } from '@/components/ui/Surfaces';
-import { ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
+import { ErrorState, Skeleton, useToast, contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatPercentBp, todayAlmaty } from '@/lib/format';
+import { layout, radii, sizes } from '@/theme/tokens';
 
 // Налог (ТЗ 2.1, раздел 7.3; design 12.26): переключатель, ставка, дата начала, история версий.
 export default function TaxScreen() {
@@ -28,7 +29,7 @@ export default function TaxScreen() {
   const [from, setFrom] = useState<'all' | 'today'>('all');
   const [error, setError] = useState<string | null>(null);
 
-  if (tax.isLoading) return <View style={{ padding: spacing.lg, gap: spacing.md }}><Skeleton height={60} radius={16} /></View>;
+  if (tax.isLoading) return <View style={{ padding: spacing.lg, gap: spacing.md }}><Skeleton height={sizes.skeletonRow} radius={radii.lg} /></View>;
   if (tax.isError) return <ErrorState title={t('common.errorTitle')} onRetry={() => tax.refetch()} />;
 
   const current = tax.data?.current ?? null;
@@ -60,78 +61,80 @@ export default function TaxScreen() {
   const items = tax.data?.items ?? [];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
-      <Card style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-          <Txt variant="body" style={{ flex: 1 }}>{t('tax.vatPayer')}</Txt>
-          <Switch
-            accessibilityLabel={t('tax.vatPayer')}
-            value={vatPayer}
-            disabled={setVat.isPending || shops.isLoading}
-            onValueChange={async (v) => {
-              try {
-                await setVat.mutateAsync(v);
-                toast.show(t('tax.vatPayerSaved'));
-              } catch (e) {
-                toast.show(e instanceof ApiError ? e.message : t('common.unknownError'));
-              }
-            }}
-            trackColor={{ false: colors.borderStrong, true: colors.primary }}
-          />
-        </View>
-        <Txt variant="footnote" tone="secondary">{t('tax.vatPayerHint')}</Txt>
-      </Card>
-
-      <Txt variant="footnote" tone="secondary">{t('tax.hint')}</Txt>
-
-      <Card style={{ gap: spacing.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-          <Txt variant="body" style={{ flex: 1 }}>{t('tax.enabled')}</Txt>
-          <Switch
-            accessibilityLabel={t('tax.enabled')}
-            value={view.enabled}
-            onValueChange={(v) => { setDraft({ ...view, enabled: v }); setError(null); }}
-            trackColor={{ false: colors.borderStrong, true: colors.primary }}
-          />
-        </View>
-
-        {view.enabled ? (
-          <>
-            <TextField
-              label={t('tax.rate')}
-              value={view.rate}
-              onChangeText={(v) => { setDraft({ ...view, rate: v }); setError(null); }}
-              keyboardType="decimal-pad"
-              error={error}
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
+        <Card style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: sizes.touch }}>
+            <Txt variant="body" style={{ flex: 1 }}>{t('tax.vatPayer')}</Txt>
+            <Switch
+              accessibilityLabel={t('tax.vatPayer')}
+              value={vatPayer}
+              disabled={setVat.isPending || shops.isLoading}
+              onValueChange={async (v) => {
+                try {
+                  await setVat.mutateAsync(v);
+                  toast.show(t('tax.vatPayerSaved'));
+                } catch (e) {
+                  toast.show(e instanceof ApiError ? e.message : t('common.unknownError'));
+                }
+              }}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
             />
-            <Txt variant="subheadMedium" tone="secondary">{t('tax.from')}</Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              <Chip label={t('tax.fromAll')} selected={from === 'all'} onPress={() => setFrom('all')} />
-              <Chip label={t('tax.fromToday')} selected={from === 'today'} onPress={() => setFrom('today')} />
-            </View>
+          </View>
+          <Txt variant="footnote" tone="secondary">{t('tax.vatPayerHint')}</Txt>
+        </Card>
+
+        <Txt variant="footnote" tone="secondary">{t('tax.hint')}</Txt>
+
+        <Card style={{ gap: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: sizes.touch }}>
+            <Txt variant="body" style={{ flex: 1 }}>{t('tax.enabled')}</Txt>
+            <Switch
+              accessibilityLabel={t('tax.enabled')}
+              value={view.enabled}
+              onValueChange={(v) => { setDraft({ ...view, enabled: v }); setError(null); }}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+            />
+          </View>
+
+          {view.enabled ? (
+            <>
+              <TextField
+                label={t('tax.rate')}
+                value={view.rate}
+                onChangeText={(v) => { setDraft({ ...view, rate: v }); setError(null); }}
+                keyboardType="decimal-pad"
+                error={error}
+              />
+              <Txt variant="subheadMedium" tone="secondary">{t('tax.from')}</Txt>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                <Chip label={t('tax.fromAll')} selected={from === 'all'} onPress={() => setFrom('all')} />
+                <Chip label={t('tax.fromToday')} selected={from === 'today'} onPress={() => setFrom('today')} />
+              </View>
+            </>
+          ) : null}
+          {!view.enabled && error ? <Txt variant="footnote" tone="danger">{error}</Txt> : null}
+
+          <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
+        </Card>
+
+        {items.length > 0 ? (
+          <>
+            <Txt variant="subheadMedium" tone="secondary">{t('tax.history')}</Txt>
+            <GroupCard>
+              {items.map((row, i) => (
+                <ListRow
+                  key={row.id}
+                  title={row.enabled ? formatPercentBp(row.rate_bp) : t('tax.off')}
+                  subtitle={row.effective_from ?? t('tax.fromAll')}
+                  right={i === 0 && row.enabled ? <Txt variant="footnote" tone="tertiary">{t('tax.current')}</Txt> : undefined}
+                  last={i === items.length - 1}
+                />
+              ))}
+            </GroupCard>
           </>
         ) : null}
-        {!view.enabled && error ? <Txt variant="footnote" tone="danger">{error}</Txt> : null}
-
-        <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
-      </Card>
-
-      {items.length > 0 ? (
-        <>
-          <Txt variant="subheadMedium" tone="secondary">{t('tax.history')}</Txt>
-          <GroupCard>
-            {items.map((row, i) => (
-              <ListRow
-                key={row.id}
-                title={row.enabled ? formatPercentBp(row.rate_bp) : t('tax.off')}
-                subtitle={row.effective_from ?? t('tax.fromAll')}
-                right={i === 0 && row.enabled ? <Txt variant="footnote" tone="tertiary">{t('tax.current')}</Txt> : undefined}
-                last={i === items.length - 1}
-              />
-            ))}
-          </GroupCard>
-        </>
-      ) : null}
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
