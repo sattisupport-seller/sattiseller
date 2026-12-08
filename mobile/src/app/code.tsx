@@ -9,6 +9,8 @@ import { ApiError } from '@/api/client';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
+import { sizes } from '@/theme/tokens';
+import { FormScroll } from '@/components/ui/Overlays';
 
 export default function Code() {
   const router = useRouter();
@@ -60,16 +62,17 @@ export default function Code() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
-      <View style={{ flex: 1, padding: spacing.lg, gap: spacing.lg }}>
+      <FormScroll gap={spacing.lg}>
         <Txt variant="body" tone="secondary">{t('code.sentTo', { email })}</Txt>
 
-        <Pressable accessibilityLabel={t('code.title')} onPress={() => inputRef.current?.focus()} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Pressable accessibilityLabel={t('code.title')} onPress={() => inputRef.current?.focus()} style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.sm }}>
           {digits.map((d, i) => (
             <View
               key={i}
               style={{
-                width: 48,
-                height: 56,
+                flex: 1,
+                maxWidth: sizes.codeCell.w,
+                minHeight: sizes.codeCell.h,
                 borderRadius: radii.md,
                 borderWidth: error || i === code.length ? 2 : 1,
                 borderColor: error ? colors.danger : i === code.length ? colors.primary : colors.borderStrong,
@@ -96,7 +99,7 @@ export default function Code() {
           autoFocus
           textContentType="oneTimeCode"
           autoComplete="sms-otp"
-          style={{ position: 'absolute', opacity: 0, height: 1, width: 1 }}
+          style={{ position: 'absolute', opacity: 0, height: sizes.hairline, width: 1 }}
           accessibilityLabel={t('code.title')}
         />
 
@@ -111,7 +114,7 @@ export default function Code() {
           <Button title={t('code.changeEmail')} onPress={() => router.back()} variant="text" size="M" />
           <Button title={t('code.enter')} onPress={() => submit(code)} loading={busy} disabled={code.length !== 6} fullWidth />
         </View>
-      </View>
+      </FormScroll>
     </SafeAreaView>
   );
 }

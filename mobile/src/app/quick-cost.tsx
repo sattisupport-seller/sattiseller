@@ -7,13 +7,14 @@ import { useBulkCost, useMissingCosts, type UnconfiguredProduct } from '@/api/ho
 import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, TextField } from '@/components/ui/Inputs';
-import { EmptyState, ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, useToast, contentColumn } from '@/components/ui/Overlays';
 import { Txt } from '@/components/ui/Text';
 import { Card } from '@/components/ui/Surfaces';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { isMoneyInput } from '@/lib/format';
+import { layout, radii, sizes } from '@/theme/tokens';
 
 // Быстрый ввод с телефона (docs/spec.md, 3.4; К-24): товары без себестоимости или остатка — два обязательных поля.
 // Остаток из прайса продавца (stockCount) подставляется, продавец подтверждает.
@@ -64,7 +65,7 @@ export default function QuickCostScreen() {
   };
 
   if (missing.isLoading) {
-    return <View style={{ flex: 1, padding: spacing.lg, gap: spacing.md, backgroundColor: colors.bg }}><Skeleton height={60} radius={16} /></View>;
+    return <View style={{ flex: 1, padding: spacing.lg, gap: spacing.md, backgroundColor: colors.bg }}><Skeleton height={sizes.skeletonRow} radius={radii.lg} /></View>;
   }
   if (missing.isError) {
     return <ErrorState title={t('common.errorTitle')} body={t('common.errorBody')} onRetry={() => missing.refetch()} />;
@@ -74,7 +75,7 @@ export default function QuickCostScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 140, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.stickyBarHeight + layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
       <Txt variant="title3">{t('quickCost.subtitle', { count: items.length })}</Txt>
       <Txt variant="footnote" tone="secondary">{t('quickCost.filled', { done: filled.length, total: items.length })}</Txt>
 

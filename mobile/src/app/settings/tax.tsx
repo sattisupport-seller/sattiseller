@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Chip, GroupCard, ListRow, Card } from '@/components/ui/Surfaces';
-import { ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
+import { ErrorState, Skeleton, useToast, contentColumn } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatPercentBp, todayAlmaty } from '@/lib/format';
+import { layout, radii, sizes } from '@/theme/tokens';
 
 // Налог (ТЗ 2.1, раздел 7.3; design 12.26): переключатель, ставка, дата начала, история версий.
 export default function TaxScreen() {
@@ -28,7 +29,7 @@ export default function TaxScreen() {
   const [from, setFrom] = useState<'all' | 'today'>('all');
   const [error, setError] = useState<string | null>(null);
 
-  if (tax.isLoading) return <View style={{ padding: spacing.lg, gap: spacing.md }}><Skeleton height={60} radius={16} /></View>;
+  if (tax.isLoading) return <View style={{ padding: spacing.lg, gap: spacing.md }}><Skeleton height={sizes.skeletonRow} radius={radii.lg} /></View>;
   if (tax.isError) return <ErrorState title={t('common.errorTitle')} onRetry={() => tax.refetch()} />;
 
   const current = tax.data?.current ?? null;
@@ -60,9 +61,9 @@ export default function TaxScreen() {
   const items = tax.data?.items ?? [];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
       <Card style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: sizes.touch }}>
           <Txt variant="body" style={{ flex: 1 }}>{t('tax.vatPayer')}</Txt>
           <Switch
             accessibilityLabel={t('tax.vatPayer')}
@@ -85,7 +86,7 @@ export default function TaxScreen() {
       <Txt variant="footnote" tone="secondary">{t('tax.hint')}</Txt>
 
       <Card style={{ gap: spacing.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: sizes.touch }}>
           <Txt variant="body" style={{ flex: 1 }}>{t('tax.enabled')}</Txt>
           <Switch
             accessibilityLabel={t('tax.enabled')}

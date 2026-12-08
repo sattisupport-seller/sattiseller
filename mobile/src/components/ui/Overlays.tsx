@@ -201,6 +201,32 @@ export function ScreenScroll({ children, refreshing, onRefresh, padBottom }: {
   );
 }
 
+/** Поведение KeyboardAvoidingView: iOS — padding; Android — height (edge-to-edge не сжимает окно сам). */
+export const KEYBOARD_BEHAVIOR = Platform.OS === 'ios' ? 'padding' : 'height';
+
+/**
+ * Экран-форма без панели вкладок (вход, код, приветствие, согласие): содержимое прокручивается,
+ * если не влезает по высоте (маленький телефон, крупный шрифт), а клавиатура не закрывает поле и кнопку.
+ * Дети с marginTop: 'auto' прижимаются к низу, когда места хватает.
+ */
+export function FormScroll({ children, gap, center }: { children: ReactNode; gap?: number; center?: boolean }) {
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          contentColumn,
+          { flexGrow: 1, paddingTop: layout.cardPadding, paddingBottom: layout.cardPadding, gap: gap ?? sp.lg },
+          center ? { justifyContent: 'center', alignItems: 'center' } : null,
+        ]}
+      >
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
 /** Стиль содержимого экрана: поля 16, на планшете — колонка по центру. Для ScrollView/FlatList экранов. */
 export const contentColumn: ViewStyle = {
   paddingHorizontal: layout.screenX,

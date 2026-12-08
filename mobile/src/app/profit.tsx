@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { useProducts, useProfitBreakdown } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
 import { CoverageBar, Card, GroupCard, ListRow, Section } from '@/components/ui/Surfaces';
-import { EmptyState, ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, useToast, contentColumn } from '@/components/ui/Overlays';
 import { downloadAndShare } from '@/lib/download';
 import { Txt } from '@/components/ui/Text';
 import { useSession } from '@/session/SessionProvider';
@@ -13,6 +13,7 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatMoney, formatPercentBp } from '@/lib/format';
 import { useRouter } from 'expo-router';
+import { layout, spacing as sp, sizes } from '@/theme/tokens';
 
 // Лесенка прибыли (docs/design.md, 12.5): продажи → расходы → прибыль по товарам → расходы магазина → прибыль магазина.
 export default function ProfitScreen() {
@@ -29,8 +30,8 @@ export default function ProfitScreen() {
   if (isLoading) {
     return (
       <View style={{ flex: 1, padding: spacing.lg, gap: spacing.md, backgroundColor: colors.bg }}>
-        <Skeleton height={28} width="60%" />
-        {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} height={44} />)}
+        <Skeleton height={sizes.skeletonTitle} width="60%" />
+        {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} height={sizes.touch} />)}
       </View>
     );
   }
@@ -42,7 +43,7 @@ export default function ProfitScreen() {
   const cov = products.data?.pages[0]?.coverage;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
       <Card style={{ gap: spacing.md }}>
         <Txt variant="footnoteStrong" tone="secondary">{t('profit.coverageTitle', { done: cov?.complete ?? 0, total: cov?.total ?? 0 })}</Txt>
         <CoverageBar bp={data.coverage_bp} />
@@ -76,7 +77,7 @@ export default function ProfitScreen() {
             const isTotal = s.key === 'product_profit' || s.key === 'store_profit' || s.key === 'net_sales';
             const width = Math.min(100, (Math.abs(s.minor) / base) * 100);
             return (
-              <View key={s.key} style={{ paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: 6, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.divider }}>
+              <View key={s.key} style={{ paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: sp.sm, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.divider }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Txt variant={isTotal ? 'headline' : 'subhead'} tone={isTotal ? 'primary' : 'secondary'}>
                     {s.key === 'tax' && s.rate_bp != null
@@ -87,8 +88,8 @@ export default function ProfitScreen() {
                     {formatMoney(s.minor, isTotal ? 'auto' : 'none')}
                   </Txt>
                 </View>
-                <View style={{ height: 6, borderRadius: radii.full, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
-                  <View style={{ width: `${width}%`, height: 6, borderRadius: radii.full, backgroundColor: s.minor < 0 ? colors.danger : colors.primary }} />
+                <View style={{ height: sizes.progressThin, borderRadius: radii.full, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
+                  <View style={{ width: `${width}%`, height: sizes.progressThin, borderRadius: radii.full, backgroundColor: s.minor < 0 ? colors.danger : colors.primary }} />
                 </View>
               </View>
             );

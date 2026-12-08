@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/Button';
 import { MoneyField, SearchField, Segmented, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Card, GroupCard, ListRow } from '@/components/ui/Surfaces';
-import { EmptyState, ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, useToast, contentColumn } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatMoney, formatPercentBp, formatPeriodRange, isMoneyInput, todayAlmaty } from '@/lib/format';
+import { layout, radii, radii as radiiT, sizes } from '@/theme/tokens';
 
 const PERCENT = /^\d{1,3}([.,]\d{1,2})?$/;
 
@@ -61,12 +62,12 @@ export default function ExpensesScreen() {
     }
   };
 
-  if (list.isLoading) return <View style={{ padding: spacing.lg }}><Skeleton height={60} radius={16} /></View>;
+  if (list.isLoading) return <View style={{ padding: spacing.lg }}><Skeleton height={sizes.skeletonRow} radius={radii.lg} /></View>;
   if (list.isError) return <ErrorState title={t('common.errorTitle')} onRetry={() => list.refetch()} />;
   const items = list.data?.items ?? [];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
       <Txt variant="footnote" tone="secondary">{t('settings.expensesHint')}</Txt>
 
       {items.length === 0 ? <EmptyState title={t('settings.expensesEmpty')} /> : (
@@ -115,7 +116,7 @@ export default function ExpensesScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${t('settings.expenseProduct')}: ${product?.name ?? t('settings.allProducts')}`}
               onPress={() => setPicking((v) => !v)}
-              style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
+              style={{ minHeight: sizes.touchAndroid, borderRadius: radiiT.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
                 paddingHorizontal: spacing.lg, justifyContent: 'center' }}
             >
               <Txt variant="bodyMedium" numberOfLines={2}>{product?.name ?? t('settings.allProducts')}</Txt>

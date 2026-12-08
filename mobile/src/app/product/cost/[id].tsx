@@ -7,12 +7,13 @@ import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
-import { useToast } from '@/components/ui/Overlays';
+import { useToast, contentColumn } from '@/components/ui/Overlays';
 import { Card } from '@/components/ui/Surfaces';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatMoney, formatPercentBp, isMoneyInput } from '@/lib/format';
+import { layout, sizes } from '@/theme/tokens';
 
 type Mode = 'all' | 'today' | 'date';
 
@@ -120,7 +121,7 @@ export default function CostScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
       <Txt variant="footnote" tone="tertiary">{t('cost.unitHint')}</Txt>
       {econ ? (
         <Card>
@@ -138,7 +139,7 @@ export default function CostScreen() {
           <Line label={t('productDetail.commission', { pct: formatPercentBp(econ.commission_bp) })} value={formatMoney(-econ.commission_minor)} />
           <Line label={t('productDetail.delivery')} value={formatMoney(-econ.delivery_minor)} />
           {econ.tax_minor != null ? <Line label={t('profit.steps.tax')} value={formatMoney(-econ.tax_minor)} /> : null}
-          <View style={{ height: 1, backgroundColor: colors.divider }} />
+          <View style={{ height: sizes.hairline, backgroundColor: colors.divider }} />
           <Line label={t('productDetail.profitPerSale')} value={formatMoney(livePreview, 'auto')} strong />
           <Txt variant="footnote" tone="tertiary">{t('cost.fromKaspi')}</Txt>
         </Card>
@@ -168,7 +169,7 @@ export default function CostScreen() {
               accessibilityState={{ selected: mode === o.value }}
               onPress={() => setMode(o.value)}
               style={{
-                minHeight: 48,
+                minHeight: sizes.touchAndroid,
                 borderRadius: radii.md,
                 borderWidth: 1,
                 borderColor: mode === o.value ? colors.primary : colors.border,
@@ -180,7 +181,7 @@ export default function CostScreen() {
               }}
             >
               <Txt variant="bodyMedium">{o.label}</Txt>
-              <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: mode === o.value ? colors.primary : colors.borderStrong, backgroundColor: mode === o.value ? colors.primary : 'transparent' }} />
+              <View style={{ width: sizes.radio, height: sizes.radio, borderRadius: sizes.radio / 2, borderWidth: 2, borderColor: mode === o.value ? colors.primary : colors.borderStrong, backgroundColor: mode === o.value ? colors.primary : 'transparent' }} />
             </Pressable>
           ))}
         {mode === 'date' ? (

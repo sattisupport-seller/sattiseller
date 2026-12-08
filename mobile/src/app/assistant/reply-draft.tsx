@@ -10,10 +10,11 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Banner, Card, Chip } from '@/components/ui/Surfaces';
-import { useToast } from '@/components/ui/Overlays';
+import { useToast, contentColumn } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
+import { layout, sizes } from '@/theme/tokens';
 
 // Ответ покупателю (docs/spec.md, 8.9): только из вставленного вопроса, приложение ничего не отправляет.
 export default function ReplyDraftScreen() {
@@ -45,14 +46,14 @@ export default function ReplyDraftScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <TextField
         label={t('assistant.replyQuestion')}
         value={question}
         onChangeText={(v) => { setQuestion(v); setError(null); }}
         placeholder={t('assistant.replyPaste')}
         multiline
-        minHeight={120}
+        minHeight={sizes.textArea}
         maxLength={500}
         hint={t('assistant.replyWarning')}
       />

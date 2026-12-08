@@ -137,6 +137,7 @@ export const layout = {
   screenX: spacing.lg, // боковые поля экрана — 16
   screenTop: spacing.sm, // от шапки/safe area до содержимого
   screenBottom: spacing['3xl'], // запас под последним элементом прокрутки
+  contentBottom: spacing['3xl'] + 48, // экраны без панели вкладок: запас + полоска «домой» / системные кнопки
   cardGap: spacing.md, // между карточками — 12
   sectionGap: spacing['2xl'], // между разделами — 24
   cardPadding: spacing.lg, // внутри карточки — 16
@@ -175,6 +176,18 @@ export const sizes = {
   codeCell: { w: 48, h: 56 },
   chart: 200,
   thumbnail: 72,
+  radio: 20,
+  chatInputMax: 120, // поле вопроса помощнику растёт до 5 строк
+  statCard: 88,
+  progressThin: 6,
+  welcomeCard: 280, // макет-превью на приветствии (не шире)
+  skeletonLine: 20,
+  skeletonTitle: 28,
+  skeletonRow: 64,
+  skeletonCard: 120,
+  skeletonTall: 160,
+  textAreaLarge: 140,
+  textArea: 120,
 } as const;
 
 // Размеры иконок Lucide

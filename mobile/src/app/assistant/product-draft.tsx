@@ -13,11 +13,12 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Banner, Card, Chip, Section } from '@/components/ui/Surfaces';
-import { useToast } from '@/components/ui/Overlays';
+import { useToast, contentColumn } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { filePart } from '@/api/upload';
+import { layout, sizes } from '@/theme/tokens';
 
 // К-20 п.2: фото с телефона бывают больше лимита сервера (5 МБ). Сжимаем до длинной стороны 1600 px в JPEG 0,7.
 async function shrinkPhoto(uri: string, width?: number, height?: number) {
@@ -96,14 +97,14 @@ export default function ProductDraftScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <TextField
         label={t('assistant.productDraftFacts')}
         value={facts}
         onChangeText={(v) => { setFacts(v); setError(null); }}
         placeholder={t('assistant.productDraftHint')}
         multiline
-        minHeight={140}
+        minHeight={sizes.textAreaLarge}
         maxLength={1000}
         hint={`${facts.length}/1000`}
         autoCapitalize="sentences"
@@ -113,18 +114,18 @@ export default function ProductDraftScreen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {photos.map((p, i) => (
           <Pressable key={p.uri + i} accessibilityLabel={p.name} onPress={() => setPhotos((arr) => arr.filter((_, j) => j !== i))}
-            style={{ width: 72, height: 72, borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
-            <Image source={{ uri: p.uri }} style={{ width: 72, height: 72 }} />
+            style={{ width: sizes.thumbnail, height: sizes.thumbnail, borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
+            <Image source={{ uri: p.uri }} style={{ width: sizes.thumbnail, height: sizes.thumbnail }} />
           </Pressable>
         ))}
         {photos.length < 5 ? (
           <>
             <Pressable accessibilityRole="button" accessibilityLabel={t('assistant.takePhoto')} onPress={takePhoto}
-              style={{ width: 72, height: 72, borderRadius: radii.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
+              style={{ width: sizes.thumbnail, height: sizes.thumbnail, borderRadius: radii.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
               <Txt variant="footnote" tone="tertiary">{t('assistant.takePhoto')}</Txt>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t('assistant.pickPhoto')} onPress={addPhoto}
-              style={{ width: 72, height: 72, borderRadius: radii.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
+              style={{ width: sizes.thumbnail, height: sizes.thumbnail, borderRadius: radii.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
               <Txt variant="footnote" tone="tertiary">{t('assistant.pickPhoto')}</Txt>
             </Pressable>
           </>

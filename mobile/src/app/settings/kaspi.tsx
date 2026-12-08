@@ -18,6 +18,8 @@ import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { filePart } from '@/api/upload';
+import { contentColumn } from '@/components/ui/Overlays';
+import { layout, iconSize, sizes } from '@/theme/tokens';
 
 type KaspiStatus = {
   enabled: boolean;
@@ -151,15 +153,15 @@ export default function KaspiScreen() {
 
   const Header = (
     <View style={{ alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg }}>
-      <View style={{ width: 72, height: 72, borderRadius: radii.full, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Plug size={32} color={colors.onPrimarySoft} />
+      <View style={{ width: sizes.thumbnail, height: sizes.thumbnail, borderRadius: radii.full, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Plug size={iconSize.xl} color={colors.onPrimarySoft} />
       </View>
       <Txt variant="title3" align="center">{t('kaspi.title')}</Txt>
     </View>
   );
 
   const wrap = (children: React.ReactNode) => (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {Header}
       {children}
     </ScrollView>

@@ -4,12 +4,13 @@ import { ScrollView, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Chip, Badge, Banner, Card, CoverageBar, GroupCard, ListRow, Stepper, Section, type Tone } from '@/components/ui/Surfaces';
 import { Segmented, SearchField, TextField, MoneyField } from '@/components/ui/Inputs';
-import { EmptyState, ErrorState, Skeleton, Sheet } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, Sheet, contentColumn } from '@/components/ui/Overlays';
 import { Txt, typography } from '@/components/ui/Text';
 import { LineChart, BarChart } from '@/components/ui/Charts';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatMoney, formatMoneyShort, formatPercentBp } from '@/lib/format';
+import { layout, spacing as sp, sizes } from '@/theme/tokens';
 
 // Каталог компонентов для разработки (docs/spec.md, задача 3). Виден только в режиме разработки.
 export default function CatalogScreen() {
@@ -21,7 +22,7 @@ export default function CatalogScreen() {
   const [sheet, setSheet] = useState(false);
   const tones: Tone[] = ['success', 'danger', 'warning', 'info', 'neutral', 'primary', 'outline'];
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 80, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
       <Section title="Типографика">
         {(Object.keys(typography) as (keyof typeof typography)[]).map((v) => (
           <Txt key={v} variant={v}>{v} · Прибыль 182 400 ₸</Txt>
@@ -41,7 +42,7 @@ export default function CatalogScreen() {
           <Chip label="Все" selected onPress={() => undefined} count={40} />
           <Chip label="В минус" selected={false} onPress={() => undefined} count={1} />
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.sm }}>
           {tones.map((tone) => <Badge key={tone} label={tone} tone={tone} />)}
         </View>
       </Section>
@@ -73,7 +74,7 @@ export default function CatalogScreen() {
       </Section>
       <Section title="Шаги и состояния">
         <Stepper step={2} total={4} />
-        <Skeleton height={20} width="60%" />
+        <Skeleton height={sizes.skeletonLine} width="60%" />
         <ErrorState title="Не удалось загрузить данные" code="7F3A" />
         <EmptyState title="За этот период заказов нет" action="Выбрать другой период" onAction={() => undefined} />
         <Txt variant="footnote" tone="secondary">{formatMoneyShort(124530000, 'kpi')} · {formatPercentBp(-1280, 'auto')}</Txt>

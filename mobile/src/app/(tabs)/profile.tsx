@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { TabHeader } from '@/components/ui/Header';
 import { Txt } from '@/components/ui/Text';
 import { Badge, GroupCard, ListRow, Section, Card } from '@/components/ui/Surfaces';
-import { Sheet, useToast } from '@/components/ui/Overlays';
+import { Sheet, useToast, contentColumn } from '@/components/ui/Overlays';
 import { useTour } from '@/onboarding/OnboardingProvider';
 import { useSession, type Locale, type ThemeMode } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
@@ -17,6 +17,7 @@ import { useTheme } from '@/theme/useTheme';
 import { SUPPORT_EMAIL, supportMailto } from '@/config';
 import { downloadAndShare } from '@/lib/download';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { layout, iconSize, spacing as sp, sizes } from '@/theme/tokens';
 
 // Профиль (docs/design.md, 12.16): аккаунт или демо, магазин, данные, настройки, помощь, выход.
 export default function ProfileScreen() {
@@ -42,7 +43,7 @@ export default function ProfileScreen() {
   const themeLabel = themeMode === 'system' ? t('settings.system') : themeMode === 'light' ? t('settings.light') : t('settings.dark');
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm }} style={{ backgroundColor: colors.bg, paddingTop: insets.top }} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingBottom: layout.screenBottom }} style={{ backgroundColor: colors.bg, paddingTop: insets.top }} showsVerticalScrollIndicator={false}>
       <TabHeader title={t('profile.title')} />
 
       {isDemo ? (
@@ -56,7 +57,7 @@ export default function ProfileScreen() {
         </Card>
       ) : (
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: sizes.avatarMd, height: sizes.avatarMd, borderRadius: sizes.avatarMd / 2, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
             <Txt variant="headline" tone="primaryText">{initials}</Txt>
           </View>
           <View style={{ flex: 1 }}>
@@ -122,7 +123,7 @@ export default function ProfileScreen() {
       <View style={{ marginTop: spacing['2xl'], gap: spacing.sm }}>
         {!isDemo ? (
           <>
-            <Button title={t('profile.logout')} variant="outline" fullWidth onPress={() => setLogoutOpen(true)} icon={<LogOut size={20} color={colors.textPrimary} />} />
+            <Button title={t('profile.logout')} variant="outline" fullWidth onPress={() => setLogoutOpen(true)} icon={<LogOut size={iconSize.md} color={colors.textPrimary} />} />
             <Button title={t('profile.deleteAccount')} variant="destructiveText" fullWidth onPress={() => router.push('/settings/delete-account')} />
           </>
         ) : null}
@@ -131,7 +132,7 @@ export default function ProfileScreen() {
       <Pressable
         accessibilityRole="button"
         onLongPress={() => (__DEV__ ? router.push('/catalog') : undefined)}
-        style={{ marginTop: spacing.xl, alignItems: 'center', gap: 4 }}
+        style={{ marginTop: spacing.xl, alignItems: 'center', gap: sp.xs }}
       >
         <Txt variant="footnote" tone="tertiary" align="center">{t('profile.version', { version, build })}</Txt>
         <Txt variant="footnote" tone="tertiary" align="center">{t('profile.independent')}</Txt>
@@ -143,7 +144,7 @@ export default function ProfileScreen() {
             key={m}
             label={m === 'system' ? t('settings.system') : m === 'light' ? t('settings.light') : t('settings.dark')}
             selected={themeMode === m}
-            icon={<Sun size={18} color={colors.textSecondary} />}
+            icon={<Sun size={iconSize.md} color={colors.textSecondary} />}
             onPress={() => { setThemeMode(m); setThemeOpen(false); }}
           />
         ))}
@@ -165,7 +166,7 @@ function Option({ label, selected, onPress, icon }: { label: string; selected: b
       accessibilityState={{ selected }}
       accessibilityLabel={label}
       onPress={onPress}
-      style={{ minHeight: 52, borderRadius: radii.md, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+      style={{ minHeight: sizes.input, borderRadius: radii.md, borderWidth: 1, borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
     >
       {icon}
       <Txt variant="bodyMedium" style={{ flex: 1 }}>{label}</Txt>

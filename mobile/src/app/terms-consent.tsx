@@ -11,6 +11,7 @@ import { Txt } from '@/components/ui/Text';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
+import { FormScroll } from '@/components/ui/Overlays';
 
 export default function TermsConsent() {
   const router = useRouter();
@@ -42,7 +43,7 @@ export default function TermsConsent() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
-      <View style={{ flex: 1, padding: spacing.lg, gap: spacing.lg }}>
+      <FormScroll gap={spacing.lg}>
         <Txt variant="title2">{t('consent.title')}</Txt>
         <Txt variant="body">{t('consent.text')}</Txt>
 
@@ -71,7 +72,7 @@ export default function TermsConsent() {
           <Txt variant="footnote" tone="secondary">{t('login.aiNote')}</Txt>
           <Button title={t('consent.accept')} onPress={submit} loading={busy} disabled={!accepted || busy} fullWidth />
         </View>
-      </View>
+      </FormScroll>
     </SafeAreaView>
   );
 }

@@ -3,12 +3,13 @@ import { ScrollView, View } from 'react-native';
 
 import { useOrder } from '@/api/hooks';
 import { Badge, Card, GroupCard, ListRow, Section, type Tone } from '@/components/ui/Surfaces';
-import { ErrorState, Skeleton } from '@/components/ui/Overlays';
+import { ErrorState, Skeleton, contentColumn } from '@/components/ui/Overlays';
 import { Txt } from '@/components/ui/Text';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatDateTime, formatMoney, formatOrderNumber, todayAlmaty } from '@/lib/format';
+import { layout, radii, sizes } from '@/theme/tokens';
 
 const STATUS_TONE: Record<string, Tone> = {
   completed: 'success', in_progress: 'info', pending: 'neutral', returned: 'warning', partial_return: 'warning', cancelled: 'danger',
@@ -27,8 +28,8 @@ export default function OrderScreen() {
   if (isLoading) {
     return (
       <View style={{ flex: 1, padding: spacing.lg, gap: spacing.md, backgroundColor: colors.bg }}>
-        <Skeleton height={28} width="50%" />
-        <Skeleton height={120} radius={16} />
+        <Skeleton height={sizes.skeletonTitle} width="50%" />
+        <Skeleton height={sizes.skeletonCard} radius={radii.lg} />
       </View>
     );
   }
@@ -43,7 +44,7 @@ export default function OrderScreen() {
   const profit = data.items.reduce((s, i) => s + (i.profit_minor ?? 0), 0);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
       <View style={{ gap: spacing.sm }}>
         <Txt variant="title2" accessibilityRole="header">{formatOrderNumber(data.number)}</Txt>
         <Badge label={t(`orders.status.${data.status}` as never)} tone={STATUS_TONE[data.status] ?? 'neutral'} />

@@ -6,13 +6,14 @@ import { useAppConfig, useSubscription } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
 import { Card, GroupCard, ListRow } from '@/components/ui/Surfaces';
 import { Txt } from '@/components/ui/Text';
-import { ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
+import { ErrorState, Skeleton, useToast, contentColumn } from '@/components/ui/Overlays';
 import { SUPPORT_EMAIL, supportMailto } from '@/config';
 import { trackEvent } from '@/lib/analytics';
 import { downloadAndShare } from '@/lib/download';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
+import { layout, radii, sizes } from '@/theme/tokens';
 
 // Экран «Подписка закончилась» (ТЗ 2.1, 9.2): данные сохранены до даты, оформить подписку, выгрузка, поддержка.
 export default function SubscriptionEndedScreen() {
@@ -26,7 +27,7 @@ export default function SubscriptionEndedScreen() {
   const config = useAppConfig();
 
   if (sub.isLoading) {
-    return <View style={{ padding: spacing.lg, gap: spacing.md }}><Skeleton height={120} radius={16} /></View>;
+    return <View style={{ padding: spacing.lg, gap: spacing.md }}><Skeleton height={sizes.skeletonCard} radius={radii.lg} /></View>;
   }
   if (sub.isError || !sub.data) {
     return <ErrorState title={t('common.errorTitle')} body={t('subscription.loadFailed')} onRetry={() => sub.refetch()} />;
@@ -36,7 +37,7 @@ export default function SubscriptionEndedScreen() {
   const dateText = date === '—' ? date : new Date(`${date}T00:00:00`).toLocaleDateString('ru-RU');
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
       <Card style={{ gap: spacing.sm }}>
         <Txt variant="title1">{t('subscription.endedTitle')}</Txt>
         <Txt variant="body" tone="secondary">{t('subscription.endedText', { date: dateText })}</Txt>
