@@ -10,6 +10,7 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatDateTime, formatMoney, formatOrderNumber, todayAlmaty } from '@/lib/format';
 import { layout, radii, sizes, spacing as sp } from '@/theme/tokens';
+import { sumMinor } from '@/lib/calc';
 
 const STATUS_TONE: Record<string, Tone> = {
   completed: 'success', in_progress: 'info', pending: 'neutral', returned: 'warning', partial_return: 'warning', cancelled: 'danger',
@@ -37,7 +38,7 @@ export default function OrderScreen() {
     return <ErrorState title={t('common.errorTitle')} body={t('common.errorBody')} onRetry={() => refetch()} />;
   }
 
-  const gross = data.items.reduce((s, i) => s + i.gross_minor, 0);
+  const gross = sumMinor(data.items, (i) => i.gross_minor);
   const commission = data.items.reduce((s, i) => s + (i.commission_minor ?? 0), 0);
   const landed = data.items.reduce((s, i) => s + (i.landed_minor ?? 0), 0);
   const profitKnown = data.items.every((i) => i.profit_minor !== null);

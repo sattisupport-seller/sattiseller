@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/Surfaces';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
+import { minorToInput, previewProfitPerSale, unitCostsFromInputs } from '@/lib/calc';
 import { formatMoney, formatPercentBp, isMoneyInput } from '@/lib/format';
 import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
@@ -74,10 +75,8 @@ export default function CostScreen() {
   }, [current, econ]);
 
   // К-38: «Прибыль с продажи» пересчитывается при вводе — цена и вычеты Kaspi из экономики, затраты из полей
-  const unitCosts = [purchase, delivery, packaging, other, marketing].reduce((s, v) => s + inputToMinor(v), 0);
-  const livePreview = econ
-    ? econ.avg_price_minor - unitCosts - (econ.ads_minor ?? 0) - econ.commission_minor - econ.delivery_minor - (econ.tax_minor ?? 0)
-    : null;
+  const unitCosts = unitCostsFromInputs([purchase, delivery, packaging, other, marketing]);
+  const livePreview = econ ? previewProfitPerSale(econ, unitCosts) : null;
 
   const valid = (v: string) => v === '' || isMoneyInput(v);
   const submit = async () => {
@@ -203,16 +202,6 @@ export default function CostScreen() {
 }
 
 // 170000 → «1700», 190050 → «1900.5»
-function minorToInput(minor: number): string {
-  return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2).replace(/0$/, '');
-}
-
-// «1 900,5» → 190050; пустое или неверное — 0 (только для предпросмотра, сохранение проверяет отдельно)
-function inputToMinor(text: string): number {
-  const v = Number(text.replace(/[\s\u00a0]/g, '').replace(',', '.'));
-  return Number.isFinite(v) ? Math.round(v * 100) : 0;
-}
-
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md }}>
