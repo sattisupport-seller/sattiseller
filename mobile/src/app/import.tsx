@@ -231,8 +231,8 @@ export default function ImportScreen() {
                 <Card style={{ gap: spacing.sm }}>
                   <Txt variant="title3">{t('imp.firstLoad')}</Txt>
                   <Txt variant="footnote" tone="secondary">{t('imp.firstLoadHint', { count: preview.data.new_products_without_cost })}</Txt>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Txt variant="bodyMedium">{t('quickCost.applyAll')}</Txt>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
+                    <Txt variant="bodyMedium" style={{ flex: 1 }}>{t('quickCost.applyAll')}</Txt>
                     <Switch value={applyAll} onValueChange={setApplyAll} trackColor={{ true: colors.primary }} accessibilityLabel={t('quickCost.applyAll')} />
                   </View>
                 </Card>

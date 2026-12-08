@@ -156,7 +156,7 @@ export default function ProductDraftScreen() {
             <Card style={{ gap: spacing.sm }}>
               {result.characteristics.map((c) => (
                 <View key={c.name} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
-                  <Txt variant="subhead" tone="secondary">{c.name}</Txt>
+                  <Txt variant="subhead" tone="secondary" style={{ flex: 1 }}>{c.name}</Txt>
                   <Txt variant="bodyMedium" tone={c.value === t('assistant.uncertain') ? 'warning' : 'primary'}>
                     {c.value === 'Уточнить' ? t('assistant.uncertain') : c.value}
                   </Txt>

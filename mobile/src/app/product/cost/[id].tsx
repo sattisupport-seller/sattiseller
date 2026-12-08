@@ -13,7 +13,7 @@ import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatMoney, formatPercentBp, isMoneyInput } from '@/lib/format';
-import { layout, sizes } from '@/theme/tokens';
+import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
 type Mode = 'all' | 'today' | 'date';
 
@@ -213,9 +213,9 @@ function inputToMinor(text: string): number {
 
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'}>{label}</Txt>
-      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric>{value}</Txt>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md }}>
+      <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
+      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right">{value}</Txt>
     </View>
   );
 }

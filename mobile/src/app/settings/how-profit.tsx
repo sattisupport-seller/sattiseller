@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatMoney, formatPercentBp } from '@/lib/format';
 import { contentColumn } from '@/components/ui/Overlays';
-import { layout, sizes } from '@/theme/tokens';
+import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
 // Статья «Как считается прибыль» (docs/spec.md, 12.23): формула и пример на цифрах товара G001.
 export default function HowProfitScreen() {
@@ -33,9 +33,9 @@ export default function HowProfitScreen() {
 
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'}>{label}</Txt>
-      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric>{value}</Txt>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: sp.md }}>
+      <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
+      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right">{value}</Txt>
     </View>
   );
 }

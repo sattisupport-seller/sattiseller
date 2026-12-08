@@ -9,7 +9,7 @@ import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatDateTime, formatMoney, formatOrderNumber, todayAlmaty } from '@/lib/format';
-import { layout, radii, sizes } from '@/theme/tokens';
+import { layout, radii, sizes, spacing as sp } from '@/theme/tokens';
 
 const STATUS_TONE: Record<string, Tone> = {
   completed: 'success', in_progress: 'info', pending: 'neutral', returned: 'warning', partial_return: 'warning', cancelled: 'danger',
@@ -105,9 +105,9 @@ export default function OrderScreen() {
 
 function Row({ label, value, strong, tone = 'primary' }: { label: string; value: string; strong?: boolean; tone?: 'primary' | 'danger' }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Txt variant={strong ? 'headline' : 'subhead'} tone={tone === 'danger' ? 'danger' : strong ? 'primary' : 'secondary'}>{label}</Txt>
-      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric tone={tone === 'danger' ? 'danger' : 'primary'}>{value}</Txt>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md }}>
+      <Txt variant={strong ? 'headline' : 'subhead'} tone={tone === 'danger' ? 'danger' : strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
+      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right" tone={tone === 'danger' ? 'danger' : 'primary'}>{value}</Txt>
     </View>
   );
 }

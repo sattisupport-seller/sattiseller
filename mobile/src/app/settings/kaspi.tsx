@@ -211,8 +211,8 @@ export default function KaspiScreen() {
       ) : (
         <>
           <Card style={{ gap: spacing.sm }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Txt variant="bodyMedium">{t('kaspi.connected')}</Txt>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md }}>
+              <Txt variant="bodyMedium" style={{ flex: 1 }}>{t('kaspi.connected')}</Txt>
               <Badge
                 label={data?.status === 'token_invalid' ? t('kaspi.errTokenRejected') : t('kaspi.connected')}
                 tone={data?.status === 'token_invalid' ? 'danger' : 'success'}
