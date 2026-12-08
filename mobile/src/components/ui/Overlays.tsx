@@ -24,7 +24,9 @@ export function Sheet({ visible, onClose, title, children }: {
   const { height } = useWindowDimensions();
   const maxHeight = Math.max(0, (height - insets.top) * layout.sheetMaxHeightRatio);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    // Android edge-to-edge: лист рисуется на весь экран (иначе под затемнением видна панель вкладок),
+    // отступ снизу даёт insets.bottom
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}

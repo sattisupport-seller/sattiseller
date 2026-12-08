@@ -176,6 +176,7 @@ export const sizes = {
   codeCell: { w: 48, h: 56 },
   chart: 200,
   thumbnail: 72,
+  dateField: 168, // поле даты «ГГГГ-ММ-ДД» целиком при шрифте 1,3
   radio: 20,
   chatInputMax: 120, // поле вопроса помощнику растёт до 5 строк
   statCard: 88,

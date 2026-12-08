@@ -148,9 +148,9 @@ export default function Login() {
             accessibilityState={{ checked: accepted }}
             accessibilityLabel={t('login.acceptLabel')}
             onPress={() => { setAccepted((v) => !v); setError(null); }}
-            style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}
+            style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center', minHeight: sizes.touchAndroid }}
           >
-            <Txt variant="footnote">{accepted ? '☑' : '☐'}</Txt>
+            <Txt variant="title2" tone={accepted ? 'primaryText' : 'secondary'}>{accepted ? '☑' : '☐'}</Txt>
             <Txt variant="footnote" style={{ flex: 1 }}>{t('login.acceptLabel')}</Txt>
           </Pressable>
           {/* К-24: согласие на ИИ входит в эту галочку — отдельной строкой рядом с ней (Apple 5.1.2(i)) */}
