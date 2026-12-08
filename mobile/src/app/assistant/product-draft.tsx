@@ -3,7 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { useFeedback, useProductDraft } from '@/api/hooks';
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Banner, Card, Chip, Section } from '@/components/ui/Surfaces';
-import { useToast, contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
+import { useToast, contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
@@ -97,9 +97,8 @@ export default function ProductDraftScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
-        <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <KeyboardScreen>
+        <KeyboardScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <TextField
             label={t('assistant.productDraftFacts')}
             value={facts}
@@ -185,8 +184,7 @@ export default function ProductDraftScreen() {
               <Button title={t('assistant.copyAll')} onPress={copyAll} fullWidth />
             </>
           ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </KeyboardAvoidingView>
+        </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }

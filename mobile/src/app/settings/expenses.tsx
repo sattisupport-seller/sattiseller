@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useDeleteExpense, useExpenses, useProducts, useSaveExpense } from '@/api/hooks';
 import { ApiError } from '@/api/client';
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { MoneyField, SearchField, Segmented, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Card, GroupCard, ListRow } from '@/components/ui/Surfaces';
-import { EmptyState, ErrorState, Skeleton, useToast, contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, useToast, contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
@@ -67,8 +67,8 @@ export default function ExpensesScreen() {
   const items = list.data?.items ?? [];
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
+    <KeyboardScreen>
+      <KeyboardScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
         <Txt variant="footnote" tone="secondary">{t('settings.expensesHint')}</Txt>
 
         {items.length === 0 ? <EmptyState title={t('settings.expensesEmpty')} /> : (
@@ -144,7 +144,7 @@ export default function ExpensesScreen() {
           </View>
           <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
         </Card>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }

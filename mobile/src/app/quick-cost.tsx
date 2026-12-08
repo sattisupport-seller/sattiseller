@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBulkCost, useMissingCosts, type UnconfiguredProduct } from '@/api/hooks';
 import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, TextField } from '@/components/ui/Inputs';
-import { EmptyState, ErrorState, Skeleton, useToast, contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, useToast, contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
 import { Txt } from '@/components/ui/Text';
 import { Card } from '@/components/ui/Surfaces';
 import { useSession } from '@/session/SessionProvider';
@@ -75,8 +75,8 @@ export default function QuickCostScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.stickyBarHeight + layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
+    <KeyboardScreen>
+      <KeyboardScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.stickyBarHeight + layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled">
         <Txt variant="title3">{t('quickCost.subtitle', { count: items.length })}</Txt>
         <Txt variant="footnote" tone="secondary">{t('quickCost.filled', { done: filled.length, total: items.length })}</Txt>
 
@@ -133,7 +133,7 @@ export default function QuickCostScreen() {
             fullWidth
           />
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }

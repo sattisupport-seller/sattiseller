@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCommissions, useSaveCommission } from '@/api/hooks';
 import { ApiError } from '@/api/client';
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Badge, Card, GroupCard, ListRow } from '@/components/ui/Surfaces';
-import { EmptyState, ErrorState, Skeleton, useToast, contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, useToast, contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
@@ -48,8 +48,8 @@ export default function CommissionsScreen() {
   const items = list.data?.items ?? [];
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
+    <KeyboardScreen>
+      <KeyboardScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
         <Txt variant="footnote" tone="secondary">{t('settings.commissionsHint')}</Txt>
         {items.length === 0 ? <EmptyState title={t('settings.commissionsEmpty')} /> : null}
         <GroupCard>
@@ -84,7 +84,7 @@ export default function CommissionsScreen() {
             <Button title={t('common.cancel')} variant="text" onPress={() => setCategory(null)} />
           </Card>
         ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }

@@ -1,13 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useMissingCosts, useProduct, useSaveCost, useCancelCost, type CostInput } from '@/api/hooks';
 import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
-import { useToast, contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
+import { useToast, contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
 import { Card } from '@/components/ui/Surfaces';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
@@ -120,8 +120,8 @@ export default function CostScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
+    <KeyboardScreen>
+      <KeyboardScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
         <Txt variant="footnote" tone="tertiary">{t('cost.unitHint')}</Txt>
         {econ ? (
           <Card>
@@ -200,8 +200,8 @@ export default function CostScreen() {
           <Txt variant="footnote" tone="danger" accessibilityLiveRegion="polite" accessibilityRole="alert">{error}</Txt>
         ) : null}
         <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }
 

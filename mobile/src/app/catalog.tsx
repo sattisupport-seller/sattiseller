@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Chip, Badge, Banner, Card, CoverageBar, GroupCard, ListRow, Stepper, Section, type Tone } from '@/components/ui/Surfaces';
 import { Segmented, SearchField, TextField, MoneyField } from '@/components/ui/Inputs';
-import { EmptyState, ErrorState, Skeleton, Sheet, contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, Sheet, contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
 import { Txt, typography } from '@/components/ui/Text';
 import { LineChart, BarChart } from '@/components/ui/Charts';
 import { useI18n } from '@/i18n';
@@ -22,8 +22,8 @@ export default function CatalogScreen() {
   const [sheet, setSheet] = useState(false);
   const tones: Tone[] = ['success', 'danger', 'warning', 'info', 'neutral', 'primary', 'outline'];
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
+    <KeyboardScreen>
+      <KeyboardScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
         <Section title="Типографика">
           {(Object.keys(typography) as (keyof typeof typography)[]).map((v) => (
             <Txt key={v} variant={v}>{v} · Прибыль 182 400 ₸</Txt>
@@ -84,7 +84,7 @@ export default function CatalogScreen() {
         <Sheet visible={sheet} onClose={() => setSheet(false)} title="Лист снизу">
           <Txt variant="body">Содержимое листа</Txt>
         </Sheet>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }

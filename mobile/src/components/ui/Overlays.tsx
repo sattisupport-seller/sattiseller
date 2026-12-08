@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   AccessibilityInfo, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions,
-  View, type ViewStyle,
+  View, type ScrollViewProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleAlert, Inbox } from 'lucide-react-native';
@@ -28,7 +28,7 @@ export function Sheet({ visible, onClose, title, children }: {
     // отступ снизу даёт insets.bottom
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={KEYBOARD_BEHAVIOR}
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}
       >
         <Pressable accessibilityLabel="Закрыть" accessibilityRole="button" style={{ flex: 1 }} onPress={onClose} />
@@ -203,8 +203,35 @@ export function ScreenScroll({ children, refreshing, onRefresh, padBottom }: {
   );
 }
 
-/** Поведение KeyboardAvoidingView: iOS — padding; Android — height (edge-to-edge не сжимает окно сам). */
-export const KEYBOARD_BEHAVIOR = Platform.OS === 'ios' ? 'padding' : 'height';
+/** Поведение KeyboardAvoidingView: padding на обеих платформах — в Expo SDK 58 Android рисуется edge-to-edge,
+ *  окно под клавиатуру не сжимается, а 'height' на маленьком экране оставлял поле под клавиатурой (QA after, small-android). */
+export const KEYBOARD_BEHAVIOR = 'padding' as const;
+
+/**
+ * Обёртка экрана с полями ввода: KeyboardAvoidingView с отступом, равным расстоянию от верха окна
+ * до экрана (шапка стека, статус-бар), — иначе с behavior=padding низ формы остаётся под клавиатурой на высоту шапки.
+ * Автодокрутка поля в фокусе не сделана (BLOCKERS B-4): с открытой клавиатурой форму можно докрутить пальцем до конца.
+ */
+export function KeyboardScreen({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  const [offset, setOffset] = useState(0);
+  return (
+    <View
+      ref={ref}
+      style={[{ flex: 1 }, style]}
+      onLayout={() => ref.current?.measureInWindow((_x, y) => setOffset(Math.max(0, Math.round(y))))}
+    >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR} keyboardVerticalOffset={offset}>
+        {children}
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+/** ScrollView формы внутри KeyboardScreen: нажатия по кнопкам проходят при открытой клавиатуре. */
+export function KeyboardScrollView(props: ScrollViewProps) {
+  return <ScrollView keyboardShouldPersistTaps="handled" {...props} />;
+}
 
 /**
  * Экран-форма без панели вкладок (вход, код, приветствие, согласие): содержимое прокручивается,
@@ -213,7 +240,7 @@ export const KEYBOARD_BEHAVIOR = Platform.OS === 'ios' ? 'padding' : 'height';
  */
 export function FormScroll({ children, gap, center }: { children: ReactNode; gap?: number; center?: boolean }) {
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+    <KeyboardScreen>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -225,7 +252,7 @@ export function FormScroll({ children, gap, center }: { children: ReactNode; gap
       >
         {children}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

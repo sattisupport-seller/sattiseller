@@ -184,6 +184,7 @@ export function Segmented<T extends string>({ value, options, onChange, accessib
             ]}
           >
             <Txt variant="subhead" tone={selected ? 'primary' : 'secondary'} align="center" maxFontSizeMultiplier={fontScale.control}
+              numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}
               style={{ fontFamily: selected ? fonts.semibold : fonts.medium }}>
               {o.label}
             </Txt>

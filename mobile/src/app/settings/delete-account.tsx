@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { useDeactivateConfirm, useDeleteAccountConfirm, useDeleteAccountStart } from '@/api/hooks';
@@ -12,7 +12,7 @@ import { openManageSubscriptions } from '@/lib/purchases';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
-import { contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
+import { contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
 import { layout } from '@/theme/tokens';
 
 // Удаление аккаунта с подтверждением кодом из письма (docs/spec.md, 12.1 и 12.22).
@@ -63,8 +63,8 @@ export default function DeleteAccountScreen() {
   const busy = confirm.isPending || deactivate.isPending;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
+    <KeyboardScreen>
+      <KeyboardScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
         <Banner text={t('settings.deleteWarn')} tone="danger" />
         <Card style={{ gap: spacing.sm }}>
           <Txt variant="bodyMedium">{t('settings.deleteWhat')}</Txt>
@@ -90,7 +90,7 @@ export default function DeleteAccountScreen() {
           <Button title={t('settings.deactivateConfirm')} variant="secondary" fullWidth onPress={submitDeactivate}
                   disabled={code.length !== 6 || busy} loading={deactivate.isPending} />
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }

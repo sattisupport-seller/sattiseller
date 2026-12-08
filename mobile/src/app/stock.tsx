@@ -1,12 +1,12 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { useProducts, useShops, useStockAlerts, useStockList, useStockMutations, type StockItem } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
-import { contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
+import { contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
 import { layout } from '@/theme/tokens';
 import { Sheet, useToast } from '@/components/ui/Overlays';
 import { Card } from '@/components/ui/Surfaces';
@@ -86,8 +86,8 @@ export default function StockScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }}>
+    <KeyboardScreen>
+      <KeyboardScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }}>
         <Stack.Screen options={{ title: t('stock.title') }} />
         {(alerts.data?.endingSoon?.length ?? 0) > 0 && (
           <Card>
@@ -183,7 +183,7 @@ export default function StockScreen() {
           <Button title={t('stock.confirmDelist')} onPress={doDelist} loading={mut.delist.isPending} fullWidth />
           <Button title={t('stock.cancel')} variant="text" onPress={() => setConfirmDelist(null)} fullWidth />
         </Sheet>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }
