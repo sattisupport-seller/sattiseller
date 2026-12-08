@@ -50,7 +50,7 @@ export default function ProfileScreen() {
         <Card style={{ gap: spacing.md }}>
           <Txt variant="headline">{t('profile.demoCard')}</Txt>
           <Txt variant="subhead" tone="secondary">{t('profile.demoCardHint')}</Txt>
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             <Button title={t('profile.createAccount')} size="M" onPress={() => router.push('/login')} />
             <Button title={t('profile.resetDemo')} size="M" variant="secondary" loading={reset.isPending} onPress={() => reset.mutate(undefined, { onSuccess: () => toast.show(t('common.done')) })} />
           </View>

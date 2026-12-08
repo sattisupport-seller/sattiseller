@@ -2,7 +2,7 @@
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Alert, ScrollView, View } from 'react-native';
 import { Plug } from 'lucide-react-native';
 import { useState } from 'react';
 
@@ -18,7 +18,7 @@ import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { filePart } from '@/api/upload';
-import { contentColumn } from '@/components/ui/Overlays';
+import { contentColumn, KEYBOARD_BEHAVIOR } from '@/components/ui/Overlays';
 import { layout, iconSize, sizes } from '@/theme/tokens';
 
 type KaspiStatus = {
@@ -161,10 +161,14 @@ export default function KaspiScreen() {
   );
 
   const wrap = (children: React.ReactNode) => (
-    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-      {Header}
-      {children}
-    </ScrollView>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+        <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+          {Header}
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </KeyboardAvoidingView>
   );
 
   if (!enabled) {
