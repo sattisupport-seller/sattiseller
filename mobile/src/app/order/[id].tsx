@@ -114,7 +114,7 @@ function Row({ label, value, strong, tone = 'primary' }: { label: string; value:
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md }}>
       <Txt variant={strong ? 'headline' : 'subhead'} tone={tone === 'danger' ? 'danger' : strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
-      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right" tone={tone === 'danger' ? 'danger' : 'primary'}>{value}</Txt>
+      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right" style={{ flexShrink: 1, maxWidth: '60%' }} tone={tone === 'danger' ? 'danger' : 'primary'}>{value}</Txt>
     </View>
   );
 }

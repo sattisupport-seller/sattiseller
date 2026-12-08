@@ -195,6 +195,10 @@ export default function CostScreen() {
           </Txt>
         </Card>
 
+        {/* Ошибка повторяется у кнопки: верхнее поле могло уйти за экран, и нажатие выглядело «ничего не произошло» */}
+        {error ? (
+          <Txt variant="footnote" tone="danger" accessibilityLiveRegion="polite" accessibilityRole="alert">{error}</Txt>
+        ) : null}
         <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
       </ScrollView>
     </KeyboardAvoidingView>
@@ -206,7 +210,7 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md }}>
       <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
-      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right">{value}</Txt>
+      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right" style={{ flexShrink: 1, maxWidth: '60%' }}>{value}</Txt>
     </View>
   );
 }

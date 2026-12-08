@@ -176,7 +176,7 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md }}>
       <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
-      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right">{value}</Txt>
+      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right" style={{ flexShrink: 1, maxWidth: '60%' }}>{value}</Txt>
     </View>
   );
 }
