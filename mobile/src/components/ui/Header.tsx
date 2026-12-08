@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 
+import { hitSlop as slop, iconSize, spacing as sp } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { Txt } from './Text';
@@ -12,11 +13,11 @@ export function TabHeader({ title, subtitle, right }: { title: string; subtitle?
   const { spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingTop: spacing.md, paddingBottom: spacing.md }}>
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={{ flex: 1, gap: sp.xs }}>
         <Txt variant="title1" accessibilityRole="header">{title}</Txt>
-        {subtitle ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{subtitle}</View> : null}
+        {subtitle ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.sm, flexWrap: 'wrap' }}>{subtitle}</View> : null}
       </View>
-      {right ? <View style={{ flexDirection: 'row', gap: 4 }}>{right}</View> : null}
+      {right ? <View style={{ flexDirection: 'row', gap: sp.xs, marginLeft: sp.sm }}>{right}</View> : null}
     </View>
   );
 }
@@ -26,8 +27,8 @@ export function BackButton({ label }: { label: string }) {
   const router = useRouter();
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.back()} hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-      <ChevronLeft size={22} color={colors.primary} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.back()} hitSlop={slop.lg} style={{ flexDirection: 'row', alignItems: 'center', gap: sp['2xs'], minHeight: sp['4xl'] + sp.xs }}>
+      <ChevronLeft size={iconSize.lg} color={colors.primary} />
       <Txt variant="body" tone="primaryText">{label}</Txt>
     </Pressable>
   );
