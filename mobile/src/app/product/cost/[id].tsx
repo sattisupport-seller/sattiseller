@@ -63,6 +63,8 @@ export default function CostScreen() {
   // К-38: поля открываются с текущими затратами — поправить одну цифру, не вводя остальные заново
   const current = product.data?.current_cost ?? null;
   const econ = from === 'economy' ? product.data?.economics ?? null : null;
+  // Б-7 (N7): живой итог «Прибыль с продажи» — при любом входе в форму, а не только из «Экономики одной продажи»
+  const econView = product.data?.economics ?? null;
   const prefilled = useRef(false);
   useEffect(() => {
     if (prefilled.current || !current) return;
@@ -87,11 +89,11 @@ export default function CostScreen() {
 
   // К-38: «Прибыль с продажи» пересчитывается при вводе — цена и вычеты Kaspi из экономики, затраты из полей
   const unitCosts = unitCostsFromInputs([purchase, delivery, packaging, other, marketing]);
-  const livePreview = econ ? previewProfitPerSale(econ, unitCosts) : null;
+  const livePreview = econView ? previewProfitPerSale(econView, unitCosts) : null;
   // этап 2: минимальная цена и режим НДС — те же, что в карточке товара и на «Обзоре»
   const guard = priceGuardView(product.data?.price_guard);
   // Б-7: мягкие предупреждения — сохранение не блокируют
-  const refPrice = econ?.avg_price_minor ?? product.data?.price_guard?.avg_price_minor ?? null;
+  const refPrice = econView?.avg_price_minor ?? product.data?.price_guard?.avg_price_minor ?? null;
   const pWarn = purchaseWarning(purchase, refPrice);
   const pWarnText = !pWarn ? null
     : pWarn.kind === 'zero' ? t('softWarn.purchaseZero')
@@ -144,9 +146,9 @@ export default function CostScreen() {
     <KeyboardScreen>
       <KeyboardScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
         <Txt variant="footnote" tone="tertiary">{t('cost.unitHint')}</Txt>
-        {econ ? (
+        {econView ? (
           <Card>
-            <Line label={t('productDetail.avgPrice')} value={formatMoney(econ.avg_price_minor)} />
+            <Line label={t('productDetail.avgPrice')} value={formatMoney(econView.avg_price_minor)} />
           </Card>
         ) : null}
         <MoneyField label={t('cost.purchase')} value={purchase} onChangeText={(v) => { setPurchase(v); clearError(); }} error={fieldError('purchase')} />
@@ -155,12 +157,12 @@ export default function CostScreen() {
         <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={(v) => { setPackaging(v); clearError(); }} error={fieldError('packaging')} />
         <MoneyField label={t('cost.other')} value={other} onChangeText={(v) => { setOther(v); clearError(); }} error={fieldError('other')} />
         <MoneyField label={t('cost.marketing')} value={marketing} onChangeText={(v) => { setMarketing(v); clearError(); }} error={fieldError('marketing')} />
-        {econ && livePreview !== null ? (
+        {econView && livePreview !== null ? (
           <Card style={{ gap: spacing.sm }}>
-            {econ.ads_minor ? <Line label={t('cost.adsFromExpenses')} value={formatMoney(-econ.ads_minor)} /> : null}
-            <Line label={t('productDetail.commission', { pct: formatPercentBp(econ.commission_bp) })} value={formatMoney(-econ.commission_minor)} />
-            <Line label={t('productDetail.delivery')} value={formatMoney(-econ.delivery_minor)} />
-            {econ.tax_minor != null ? <Line label={t('profit.steps.tax')} value={formatMoney(-econ.tax_minor)} /> : null}
+            {econView.ads_minor ? <Line label={t('cost.adsFromExpenses')} value={formatMoney(-econView.ads_minor)} /> : null}
+            <Line label={t('productDetail.commission', { pct: formatPercentBp(econView.commission_bp) })} value={formatMoney(-econView.commission_minor)} />
+            <Line label={t('productDetail.delivery')} value={formatMoney(-econView.delivery_minor)} />
+            {econView.tax_minor != null ? <Line label={t('profit.steps.tax')} value={formatMoney(-econView.tax_minor)} /> : null}
             <View style={{ height: sizes.hairline, backgroundColor: colors.divider }} />
             <Line label={t('productDetail.profitPerSale')} value={formatMoney(livePreview, 'auto')} strong />
             <Txt variant="footnote" tone="tertiary">{t('cost.fromKaspi')}</Txt>

@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { FormError, useSendError } from '@/components/FormError';
@@ -28,7 +28,11 @@ export default function StockScreen() {
   const { shopId } = useSession();
   const list = useStockList(shopId);
   const alerts = useStockAlerts(shopId);
-  const products = useProducts(shopId, '30d', null, 'profit_desc', '');
+  // Б-7 (N7): из карточки товара склад открывается на этом товаре (поиск по артикулу), «Все товары» — общий список
+  const params = useLocalSearchParams<{ product?: string; q?: string }>();
+  const [showAll, setShowAll] = useState(false);
+  const focusId = params.product && !showAll ? String(params.product) : null;
+  const products = useProducts(shopId, '30d', null, 'profit_desc', focusId ? String(params.q ?? '') : '');
   const mut = useStockMutations(shopId);
   const shops = useShops(!!shopId);
   const presentation = !!shops.data?.items.find((x) => x.id === shopId)?.presentation_mode;
@@ -42,7 +46,7 @@ export default function StockScreen() {
   const [pendingReceipt, setPendingReceipt] = useState<{ productId: string; qty: number } | null>(null);
 
   const stockByProduct = new Map((list.data?.items ?? []).map((s) => [s.productId, s]));
-  const allProducts = (products.data?.pages ?? []).flatMap((p) => p.items);
+  const allProducts = (products.data?.pages ?? []).flatMap((p) => p.items).filter((p) => !focusId || p.product_id === focusId);
   // К-33 А3: предпросмотр автоснятия — товары, которые сняли бы с продажи сейчас (остаток 0 или снят вручную)
   const wouldDelist = (list.data?.items ?? []).filter((s) => s.delisted || (s.forSale ?? s.current) <= 0);
 
@@ -111,6 +115,7 @@ export default function StockScreen() {
             <Txt variant="footnote" tone="secondary">{t('stock.previewNote')}</Txt>
           </Card>
         )}
+        {focusId ? <Button title={t('stock.showAll')} variant="text" onPress={() => setShowAll(true)} /> : null}
         {allProducts.length === 0 && <Txt variant="body" tone="secondary">{t('stock.empty')}</Txt>}
         {allProducts.map((p) => {
           const s = stockByProduct.get(p.product_id);

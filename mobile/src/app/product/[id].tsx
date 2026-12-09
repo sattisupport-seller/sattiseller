@@ -119,7 +119,7 @@ export default function ProductScreen() {
       ) : null}
 
       {guard ? (
-        <Section title={t('productDetail.guardTitle')} action={t('productDetail.guardToStock')} onAction={() => router.push('/stock')}>
+        <Section title={t('productDetail.guardTitle')} action={t('productDetail.guardToStock')} onAction={() => router.push({ pathname: '/stock', params: { product: p.product_id, q: p.sku } })}>
           <Card style={{ gap: spacing.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.sm }}>
               <Txt variant="footnote" tone="secondary" style={{ flex: 1 }}>{guard.vatPayer ? t('productDetail.guardVatOn') : t('productDetail.guardVatOff')}</Txt>
@@ -158,7 +158,7 @@ export default function ProductScreen() {
         </Section>
       ) : null}
 
-      <Section title={t('productDetail.costTitle')} action={t('productDetail.changeCost')} onAction={() => router.push(`/product/cost/${p.product_id}`)}>
+      <Section title={t('productDetail.costTitle')} action={t('productDetail.changeCost')} onAction={() => router.push(`/product/cost/${p.product_id}?period=${period}`)}>
         <Card style={{ gap: spacing.sm }}>
           {data.current_cost ? (
             <>

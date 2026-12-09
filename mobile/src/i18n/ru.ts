@@ -2,6 +2,7 @@
 export const ru = {
   stock: {
     title: 'Склад',
+    showAll: 'Все товары',
     example: 'пример',
     returning: 'Едет обратно: {qty} шт. — заказ отменён после передачи в Kaspi Доставку. Kaspi остаток не вернёт: заберите товар в пункте приёма и отметьте здесь.',
     pickedUpOk: 'Забрал — годен',
@@ -273,7 +274,7 @@ export const ru = {
     guardTitle: 'Цена и остаток',
     guardVatOn: 'Расчёт как для плательщика НДС: выручка, комиссия и доставка — без НДС',
     guardVatOff: 'Расчёт без НДС-зачёта: комиссия и доставка Kaspi — с НДС',
-    guardVatChange: 'Изменить',
+    guardVatChange: 'В «Налог»',
     guardMinPrice: 'Минимальная цена без убытка',
     guardMinPriceNote: 'За 30 дней, по акционной ставке Kaspi {pct} — как на «Обзоре»',
     guardMinPriceNone: 'Появится после продаж с указанными затратами',
@@ -285,7 +286,7 @@ export const ru = {
     guardStockNone: 'Остаток не внесён',
     guardStockOut: 'Закончился — уведомление отправлено',
     guardStockLow: 'Мало на складе — уведомления при 10, 5 и 3 шт.',
-    guardToStock: 'Остатки',
+    guardToStock: 'Остаток товара',
     sku: 'Артикул {sku} · {category}',
     complete: 'Полные данные',
     incomplete: 'Неполные данные',
