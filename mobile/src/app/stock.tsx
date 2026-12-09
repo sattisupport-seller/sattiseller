@@ -1,6 +1,8 @@
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { FormError, useSendError } from '@/components/FormError';
+import { bufferHidesAll } from '@/lib/softWarnings';
 
 import { ApiError } from '@/api/client';
 import { useProducts, useShops, useStockAlerts, useStockList, useStockMutations, type StockItem } from '@/api/hooks';
@@ -26,20 +28,25 @@ export default function StockScreen() {
   const { shopId } = useSession();
   const list = useStockList(shopId);
   const alerts = useStockAlerts(shopId);
-  const products = useProducts(shopId, '30d', null, 'profit_desc', '');
+  // Б-7 (N7): из карточки товара склад открывается на этом товаре (поиск по артикулу), «Все товары» — общий список
+  const params = useLocalSearchParams<{ product?: string; q?: string }>();
+  const [showAll, setShowAll] = useState(false);
+  const focusId = params.product && !showAll ? String(params.product) : null;
+  const products = useProducts(shopId, '30d', null, 'profit_desc', focusId ? String(params.q ?? '') : '');
   const mut = useStockMutations(shopId);
   const shops = useShops(!!shopId);
   const presentation = !!shops.data?.items.find((x) => x.id === shopId)?.presentation_mode;
   const [mode, setMode] = useState<Mode>(null);
   const [qty, setQty] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const send = useSendError();
   const [confirmDelist, setConfirmDelist] = useState<StockItem | null>(null);
   // Первый приход без инвентаризации: сначала остаток (можно 0), потом приход (К-4)
   const [countFirst, setCountFirst] = useState<{ productId: string; name: string; qty: number } | null>(null);
   const [pendingReceipt, setPendingReceipt] = useState<{ productId: string; qty: number } | null>(null);
 
   const stockByProduct = new Map((list.data?.items ?? []).map((s) => [s.productId, s]));
-  const allProducts = (products.data?.pages ?? []).flatMap((p) => p.items);
+  const allProducts = (products.data?.pages ?? []).flatMap((p) => p.items).filter((p) => !focusId || p.product_id === focusId);
   // К-33 А3: предпросмотр автоснятия — товары, которые сняли бы с продажи сейчас (остаток 0 или снят вручную)
   const wouldDelist = (list.data?.items ?? []).filter((s) => s.delisted || (s.forSale ?? s.current) <= 0);
 
@@ -48,8 +55,10 @@ export default function StockScreen() {
     const raw = qty.trim();
     const n = Number(raw.replace(',', '.'));
     const min = mode?.kind === 'receipt' ? 1 : 0;
-    if (!mode || raw === '' || !Number.isInteger(n) || n < min) return setError(t('stock.invalid'));
+    // Б-7: приход — больше нуля; остаток и буфер — 0 тоже можно (раньше для всех писали «больше нуля»)
+    if (!mode || raw === '' || !Number.isInteger(n) || n < min) return setError(min === 1 ? t('validation.qtyPositive') : t('validation.qtyZeroOk'));
     setError(null);
+    send.clear();
     try {
       if (mode.kind === 'receipt') await mut.receipt.mutateAsync({ productId: mode.productId, qty: n });
       else if (mode.kind === 'buffer') await mut.buffer.mutateAsync({ productId: mode.productId, buffer: n });
@@ -69,7 +78,8 @@ export default function StockScreen() {
         setMode(null);
         return;
       }
-      setError(t('stock.invalid'));
+      // Б-7: сбой связи или отказ сервера — не «неверное число»
+      send.fail(e);
     }
   };
 
@@ -105,6 +115,7 @@ export default function StockScreen() {
             <Txt variant="footnote" tone="secondary">{t('stock.previewNote')}</Txt>
           </Card>
         )}
+        {focusId ? <Button title={t('stock.showAll')} variant="text" onPress={() => setShowAll(true)} /> : null}
         {allProducts.length === 0 && <Txt variant="body" tone="secondary">{t('stock.empty')}</Txt>}
         {allProducts.map((p) => {
           const s = stockByProduct.get(p.product_id);
@@ -159,6 +170,13 @@ export default function StockScreen() {
                 <View style={{ gap: spacing.sm }}>
                   {mode.kind === 'buffer' && <Txt variant="footnote" tone="secondary">{t('stock.bufferHint')}</Txt>}
                   <TextField label={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} accessibilityLabel={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} value={qty} onChangeText={setQty} keyboardType="number-pad" error={error ?? undefined} />
+                  {/* Б-7: мягкое предупреждение — буфер не меньше остатка, товар сразу снимется с продажи */}
+                  {mode.kind === 'buffer' && !error && /^\d+$/.test(qty.trim()) && bufferHidesAll(Number(qty.trim()), s?.current) ? (
+                    <Txt variant="footnote" tone="warning" testID="stock-buffer-warning">
+                      {t('softWarn.bufferHidesAll', { current: s?.current ?? 0 })} {t('softWarn.canSave')}
+                    </Txt>
+                  ) : null}
+                  <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry ? () => { void submitQty(); } : null} />
                   <Button title={t('stock.save')} onPress={submitQty} loading={mut.inventory.isPending || mut.receipt.isPending || !!mut.buffer?.isPending} fullWidth />
                 </View>
               )}

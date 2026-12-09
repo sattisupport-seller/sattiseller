@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useMissingCosts, useProduct, useSaveCost, useCancelCost, type CostInput } from '@/api/hooks';
-import { ApiError } from '@/api/client';
+import { apiErrorText, isRetryable } from '@/api/errorText';
+import { FormError } from '@/components/FormError';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
@@ -13,10 +14,13 @@ import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { minorToInput, previewProfitPerSale, priceGuardView, unitCostsFromInputs } from '@/lib/calc';
-import { formatMoney, formatPercentBp, isMoneyInput } from '@/lib/format';
+import { formatMoney, formatPercentBp, todayAlmaty } from '@/lib/format';
+import { dateProblem, maskDateInput, moneyProblem, moneyProblemKey } from '@/lib/validation';
+import { ABOVE_PRICE_FACTOR, isFutureDate, purchaseWarning } from '@/lib/softWarnings';
 import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
 type Mode = 'all' | 'today' | 'date';
+type Field = 'purchase' | 'delivery' | 'packaging' | 'other' | 'marketing' | 'stock' | 'date';
 
 // Изменение затрат (docs/design.md, 12.10): поля в тенге, дата начала действия, отмена через тост.
 export default function CostScreen() {
@@ -48,10 +52,19 @@ export default function CostScreen() {
   const [mode, setMode] = useState<Mode>('all');
   const [date, setDate] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Б-7: у какого поля ошибка — текст показываем под ним (и повторяем у кнопки)
+  const [errorField, setErrorField] = useState<Field | null>(null);
+  const fail = (field: Field, text: string) => { setErrorField(field); setError(text); };
+  const fieldError = (field: Field) => (errorField === field ? error : null);
+  const clearError = () => { setError(null); setErrorField(null); };
+  // Б-7: ошибка отправки (нет сети, сервер) — отдельно от ошибки поля, с «Повторить»
+  const [sendError, setSendError] = useState<{ text: string; retry: boolean } | null>(null);
   const soldCount = product.data?.product.sold_qty ?? 0;
   // К-38: поля открываются с текущими затратами — поправить одну цифру, не вводя остальные заново
   const current = product.data?.current_cost ?? null;
   const econ = from === 'economy' ? product.data?.economics ?? null : null;
+  // Б-7 (N7): живой итог «Прибыль с продажи» — при любом входе в форму, а не только из «Экономики одной продажи»
+  const econView = product.data?.economics ?? null;
   const prefilled = useRef(false);
   useEffect(() => {
     if (prefilled.current || !current) return;
@@ -76,28 +89,35 @@ export default function CostScreen() {
 
   // К-38: «Прибыль с продажи» пересчитывается при вводе — цена и вычеты Kaspi из экономики, затраты из полей
   const unitCosts = unitCostsFromInputs([purchase, delivery, packaging, other, marketing]);
-  const livePreview = econ ? previewProfitPerSale(econ, unitCosts) : null;
+  const livePreview = econView ? previewProfitPerSale(econView, unitCosts) : null;
   // этап 2: минимальная цена и режим НДС — те же, что в карточке товара и на «Обзоре»
   const guard = priceGuardView(product.data?.price_guard);
+  // Б-7: мягкие предупреждения — сохранение не блокируют
+  const refPrice = econView?.avg_price_minor ?? product.data?.price_guard?.avg_price_minor ?? null;
+  const pWarn = purchaseWarning(purchase, refPrice);
+  const pWarnText = !pWarn ? null
+    : pWarn.kind === 'zero' ? t('softWarn.purchaseZero')
+    : pWarn.kind === 'abovePrice' ? t('softWarn.purchaseAbovePrice', { times: ABOVE_PRICE_FACTOR, price: formatMoney(pWarn.priceMinor) })
+    : t('softWarn.purchaseHuge');
+  const futureDate = mode === 'date' && isFutureDate(date, todayAlmaty());
 
-  const valid = (v: string) => v === '' || isMoneyInput(v);
   const submit = async () => {
-    if (!purchase.trim() || !isMoneyInput(purchase)) {
-      setError(t('cost.invalid'));
-      return;
+    // Б-7: текст по причине — пусто, минус, лишние знаки после запятой, слишком много цифр, буквы
+    const pp = moneyProblem(purchase);
+    if (pp) return fail('purchase', pp === 'empty' ? t('cost.invalid') : t(moneyProblemKey(pp)));
+    const optional: [Field, string, string][] = [
+      ['delivery', delivery, t('cost.deliveryWh')],
+      ['packaging', packaging, t('cost.packaging')],
+      ['other', other, t('cost.other')],
+      ['marketing', marketing, t('cost.marketing')],
+    ];
+    for (const [field, value, label] of optional) {
+      if (value.trim() === '') continue;
+      const p = moneyProblem(value);
+      if (p) return fail(field, t('validation.inField', { field: label, problem: t(moneyProblemKey(p)) }));
     }
-    if (![delivery, packaging, other, marketing].every(valid)) {
-      setError(t('common.errorBody'));
-      return;
-    }
-    if (needsStock && !/^\d{1,7}$/.test(stockValue.trim())) {
-      setError(t('cost.stockRequired'));
-      return;
-    }
-    if (mode === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      setError(t('common.errorBody'));
-      return;
-    }
+    if (needsStock && !/^\d{1,7}$/.test(stockValue.trim())) return fail('stock', t('cost.stockRequired'));
+    if (mode === 'date' && dateProblem(date)) return fail('date', t('validation.dateFormat'));
     const body: CostInput = {
       purchase: purchase.replace(/\s/g, '').replace(',', '.'),
       delivery_to_warehouse: (delivery || '0').replace(/\s/g, '').replace(',', '.'),
@@ -108,7 +128,8 @@ export default function CostScreen() {
       effective_from: mode === 'date' ? date : null,
       stock_qty: needsStock ? Number(stockValue.trim()) : null,
     };
-    setError(null);
+    clearError();
+    setSendError(null);
     try {
       const created = await save.mutateAsync(body);
       toast.show(t('cost.saved'), {
@@ -117,7 +138,7 @@ export default function CostScreen() {
       });
       router.back();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      setSendError({ text: apiErrorText(e, t), retry: isRetryable(e) });
     }
   };
 
@@ -125,22 +146,23 @@ export default function CostScreen() {
     <KeyboardScreen>
       <KeyboardScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
         <Txt variant="footnote" tone="tertiary">{t('cost.unitHint')}</Txt>
-        {econ ? (
+        {econView ? (
           <Card>
-            <Line label={t('productDetail.avgPrice')} value={formatMoney(econ.avg_price_minor)} />
+            <Line label={t('productDetail.avgPrice')} value={formatMoney(econView.avg_price_minor)} />
           </Card>
         ) : null}
-        <MoneyField label={t('cost.purchase')} value={purchase} onChangeText={(v) => { setPurchase(v); setError(null); }} error={error} />
-        <MoneyField label={t('cost.deliveryWh')} value={delivery} onChangeText={setDelivery} />
-        <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={setPackaging} />
-        <MoneyField label={t('cost.other')} value={other} onChangeText={setOther} />
-        <MoneyField label={t('cost.marketing')} value={marketing} onChangeText={setMarketing} />
-        {econ && livePreview !== null ? (
+        <MoneyField label={t('cost.purchase')} value={purchase} onChangeText={(v) => { setPurchase(v); clearError(); }} error={fieldError('purchase')} />
+        {pWarnText && !fieldError('purchase') ? <SoftWarning text={pWarnText} testID="cost-purchase-warning" /> : null}
+        <MoneyField label={t('cost.deliveryWh')} value={delivery} onChangeText={(v) => { setDelivery(v); clearError(); }} error={fieldError('delivery')} />
+        <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={(v) => { setPackaging(v); clearError(); }} error={fieldError('packaging')} />
+        <MoneyField label={t('cost.other')} value={other} onChangeText={(v) => { setOther(v); clearError(); }} error={fieldError('other')} />
+        <MoneyField label={t('cost.marketing')} value={marketing} onChangeText={(v) => { setMarketing(v); clearError(); }} error={fieldError('marketing')} />
+        {econView && livePreview !== null ? (
           <Card style={{ gap: spacing.sm }}>
-            {econ.ads_minor ? <Line label={t('cost.adsFromExpenses')} value={formatMoney(-econ.ads_minor)} /> : null}
-            <Line label={t('productDetail.commission', { pct: formatPercentBp(econ.commission_bp) })} value={formatMoney(-econ.commission_minor)} />
-            <Line label={t('productDetail.delivery')} value={formatMoney(-econ.delivery_minor)} />
-            {econ.tax_minor != null ? <Line label={t('profit.steps.tax')} value={formatMoney(-econ.tax_minor)} /> : null}
+            {econView.ads_minor ? <Line label={t('cost.adsFromExpenses')} value={formatMoney(-econView.ads_minor)} /> : null}
+            <Line label={t('productDetail.commission', { pct: formatPercentBp(econView.commission_bp) })} value={formatMoney(-econView.commission_minor)} />
+            <Line label={t('productDetail.delivery')} value={formatMoney(-econView.delivery_minor)} />
+            {econView.tax_minor != null ? <Line label={t('profit.steps.tax')} value={formatMoney(-econView.tax_minor)} /> : null}
             <View style={{ height: sizes.hairline, backgroundColor: colors.divider }} />
             <Line label={t('productDetail.profitPerSale')} value={formatMoney(livePreview, 'auto')} strong />
             <Txt variant="footnote" tone="tertiary">{t('cost.fromKaspi')}</Txt>
@@ -160,7 +182,8 @@ export default function CostScreen() {
           <TextField
             label={t('cost.stock')}
             value={stockValue}
-            onChangeText={(v) => { setStock(v.replace(/\D/g, '').slice(0, 7)); setError(null); }}
+            onChangeText={(v) => { setStock(v.replace(/\D/g, '').slice(0, 7)); clearError(); }}
+            error={fieldError('stock')}
             keyboardType="number-pad"
             hint={stockHint !== null && stock === null ? t('cost.stockFromPrice') : t('cost.stockHint')}
           />
@@ -197,8 +220,9 @@ export default function CostScreen() {
               </Pressable>
             ))}
           {mode === 'date' ? (
-            <TextField value={date} onChangeText={setDate} placeholder="2026-11-19" keyboardType="numbers-and-punctuation" />
+            <TextField value={date} onChangeText={(v) => { setDate(maskDateInput(v)); clearError(); }} placeholder="2026-11-19" keyboardType="number-pad" maxLength={10} error={fieldError('date')} />
           ) : null}
+          {futureDate && !fieldError('date') ? <SoftWarning text={t('softWarn.futureDate', { date })} testID="cost-future-warning" /> : null}
         </View>
 
         <Card>
@@ -208,9 +232,11 @@ export default function CostScreen() {
         </Card>
 
         {/* Ошибка повторяется у кнопки: верхнее поле могло уйти за экран, и нажатие выглядело «ничего не произошло» */}
-        {error ? (
-          <Txt variant="footnote" tone="danger" accessibilityLiveRegion="polite" accessibilityRole="alert">{error}</Txt>
-        ) : null}
+        <FormError
+          text={sendError?.text ?? error}
+          onRetry={sendError?.retry && !save.isPending ? () => { void submit(); } : null}
+          testID="cost-send-error"
+        />
         <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
       </KeyboardScrollView>
     </KeyboardScreen>
@@ -224,5 +250,15 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
       <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
       <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right" style={{ flexShrink: 1, maxWidth: '60%' }}>{value}</Txt>
     </View>
+  );
+}
+
+// Б-7: мягкое предупреждение — жёлтым, с пометкой, что сохранить можно
+function SoftWarning({ text, testID }: { text: string; testID?: string }) {
+  const { t } = useI18n();
+  return (
+    <Txt variant="footnote" tone="warning" testID={testID} accessibilityLiveRegion="polite">
+      {text} {t('softWarn.canSave')}
+    </Txt>
   );
 }

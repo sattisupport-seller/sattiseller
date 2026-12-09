@@ -5,6 +5,7 @@ import AssistantScreen from '@/app/(tabs)/assistant';
 import StockScreen from '@/app/stock';
 
 const mockInventory = jest.fn(async () => undefined);
+const mockBuffer = jest.fn(async (..._a: unknown[]) => undefined);
 const mockReceipt = jest.fn(async () => undefined);
 const mockConsent = jest.fn(async () => undefined);
 
@@ -41,6 +42,7 @@ jest.mock('@/api/hooks', () => {
       receipt: { mutateAsync: mockReceipt, isPending: false },
       delist: { mutateAsync: jest.fn(), isPending: false },
       relist: { mutate: jest.fn(), isPending: false },
+      buffer: { mutateAsync: mockBuffer, isPending: false },
     }),
     useAIQuota: () => ({ data: { remaining: 20, limit: 30, consent_active: false, consent_version: null } }),
     useAIConsent: () => ({ mutateAsync: mockConsent, isPending: false }),
@@ -73,7 +75,18 @@ describe('склад: ввод остатка', () => {
     await fireEvent.changeText(await screen.findByLabelText('Количество, шт.'), '0');
     await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
     expect(mockReceipt).not.toHaveBeenCalled();
-    expect(await screen.findByText('Введите целое число больше нуля')).toBeTruthy();
+    expect(await screen.findByText('Целое число больше нуля')).toBeTruthy();
+  });
+
+  test('Б-7: буфер не меньше остатка — мягкое предупреждение, сохранить можно', async () => {
+    await render(<StockScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Буфер' }));
+    await fireEvent.changeText(await screen.findByLabelText('Буфер, шт.'), '1');
+    expect(screen.queryByTestId('stock-buffer-warning')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Буфер, шт.'), '5');
+    expect(await screen.findByText(/Буфер не меньше остатка \(2 шт\.\)/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(mockBuffer).toHaveBeenCalledWith({ productId: 'p1', buffer: 5 }));
   });
 });
 
@@ -85,5 +98,16 @@ describe('К-24: отдельного согласия на ИИ нет (экр�
     await waitFor(() => expect(mockAskAsync).toHaveBeenCalled());
     expect(screen.queryByText('Помощник использует ИИ')).toBeNull();
     expect(mockConsent).not.toHaveBeenCalled();
+  });
+
+  test('Б-7: «Повторить» после сбоя не дублирует вопрос в ленте', async () => {
+    mockAskAsync.mockClear();
+    await render(<AssistantScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Спросите о магазине…'), 'Сколько заказов было вчера без отмен?');
+    await fireEvent.press(screen.getByRole('button', { name: 'Применить' }));
+    await screen.findByText('Не удалось получить ответ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));
+    await waitFor(() => expect(mockAskAsync).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByText('Сколько заказов было вчера без отмен?')).toHaveLength(1);
   });
 });

@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { apiErrorText } from '@/api/errorText';
 
-import { ApiError } from '@/api/client';
 import { useDeactivateConfirm, useDeleteAccountConfirm, useDeleteAccountStart } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
@@ -33,7 +33,7 @@ export default function DeleteAccountScreen() {
   useEffect(() => {
     start.mutate(undefined, {
       onSuccess: () => setSent(true),
-      onError: (e) => setError(e instanceof ApiError ? e.message : t('common.networkError')),
+      onError: (e) => setError(apiErrorText(e, t)),
     });
     // отправляем код один раз при открытии экрана
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -46,7 +46,7 @@ export default function DeleteAccountScreen() {
       await logout();
       router.replace('/welcome');
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      setError(apiErrorText(e, t));
     }
   };
 
@@ -56,7 +56,7 @@ export default function DeleteAccountScreen() {
       await deactivate.mutateAsync(code);
       router.replace('/account-deactivated' as never);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      setError(apiErrorText(e, t));
     }
   };
 

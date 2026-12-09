@@ -154,7 +154,8 @@ async function rawRequest(path: string, opts: Options): Promise<Response> {
       await new Promise((r) => setTimeout(r, 300 * 2 ** i));
     }
   }
-  throw new ApiError(0, 'network', String(lastError ?? 'network'));
+  // Б-7: техническую причину (java.net.ConnectException…) пользователю не показываем
+  throw new ApiError(0, 'network', 'Нет связи с сервером. Проверьте интернет.');
 }
 
 /** 'ok' — токены обновлены; 'rejected' — сервер отказал (сессия закончилась); сетевой сбой поднимается как исключение. */

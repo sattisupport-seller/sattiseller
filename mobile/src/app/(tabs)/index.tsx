@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { CalendarDays, CircleHelp, Sparkles } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { maskDateInput, rangeProblem } from '@/lib/validation';
 
 import { useAssistantEnabled, useOverview, useShops } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
@@ -58,9 +59,10 @@ export default function OverviewScreen() {
   const isEmpty = !!kpi && kpi.orders_count === 0 && kpi.net_sales_minor === 0;
 
   const applyCustom = () => {
-    const iso = /^\d{4}-\d{2}-\d{2}$/;
-    if (!iso.test(from) || !iso.test(to) || from > to) {
-      setRangeError(t('common.errorBody'));
+    // Б-7: текст по причине — формат даты или порядок «с»/«по»
+    const rp = rangeProblem(from, to);
+    if (rp) {
+      setRangeError(rp === 'order' ? t('validation.rangeOrder') : t('validation.dateFormat'));
       return;
     }
     setRangeError(null);
@@ -304,8 +306,8 @@ export default function OverviewScreen() {
       </ScreenScroll>
 
       <Sheet visible={calendarOpen} onClose={() => setCalendarOpen(false)} title={t('overview.onlyPeriod')}>
-        <TextField label={t('settings.periodFrom')} value={from} onChangeText={setFrom} placeholder="2026-11-01" keyboardType="numbers-and-punctuation" />
-        <TextField label={t('settings.periodTo')} value={to} onChangeText={setTo} placeholder="2026-11-19" keyboardType="numbers-and-punctuation" error={rangeError} />
+        <TextField label={t('settings.periodFrom')} value={from} onChangeText={(v) => setFrom(maskDateInput(v))} placeholder="2026-11-01" keyboardType="number-pad" maxLength={10} />
+        <TextField label={t('settings.periodTo')} value={to} onChangeText={(v) => setTo(maskDateInput(v))} placeholder="2026-11-19" keyboardType="number-pad" maxLength={10} error={rangeError} />
         <Button title={t('common.apply')} onPress={applyCustom} fullWidth />
       </Sheet>
     </View>

@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 
-import { ApiError } from '@/api/client';
+import { apiErrorText } from '@/api/errorText';
 import { useKaspiPayReport, type KaspiPayResult } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
 import { Card, GroupCard, ListRow } from '@/components/ui/Surfaces';
@@ -38,7 +38,7 @@ export default function KaspiPayScreen() {
     try {
       setResult(await upload.mutateAsync(form));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      setError(apiErrorText(e, t));
     }
   };
 

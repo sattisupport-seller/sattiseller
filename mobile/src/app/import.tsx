@@ -6,10 +6,11 @@ import { FileSpreadsheet, FileDown, CircleCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { apiErrorText } from '@/api/errorText';
 
 import { useImportApply, useImportMapping, useImportPreview, useImportUndo, useImportUpload } from '@/api/hooks';
 import { API_URL } from '@/config';
-import { ApiError, request } from '@/api/client';
+import { request } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { Chip, Card, Badge, Stepper, GroupCard, ListRow, SuccessMark, Banner } from '@/components/ui/Surfaces';
 import { Txt } from '@/components/ui/Text';
@@ -88,7 +89,7 @@ export default function ImportScreen() {
       setDraft(data.mapping);
       setStep(3);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      setError(apiErrorText(e, t));
     }
   };
 
@@ -102,7 +103,7 @@ export default function ImportScreen() {
       await mapping.mutateAsync({ importId: file.id, mapping: draft, duplicates });
       setStep(4);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      setError(apiErrorText(e, t));
     }
   };
 
@@ -114,7 +115,7 @@ export default function ImportScreen() {
       setStep(5);
       toast.show(t('imp.s5'));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      setError(apiErrorText(e, t));
     }
   };
 
@@ -125,7 +126,7 @@ export default function ImportScreen() {
       toast.show(t('imp.undone'));
       router.back();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      setError(apiErrorText(e, t));
     }
   };
 

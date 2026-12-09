@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { apiErrorText } from '@/api/errorText';
 
 import { ApiError } from '@/api/client';
 import { useMe, useReactivate } from '@/api/hooks';
@@ -38,7 +39,7 @@ export default function AccountDeactivatedScreen() {
     } catch (e) {
       setMessage(e instanceof ApiError && e.code === 'subscription_required'
         ? t('deactivated.needSubscription')
-        : e instanceof ApiError ? e.message : t('common.unknownError'));
+        : apiErrorText(e, t));
     }
   };
 

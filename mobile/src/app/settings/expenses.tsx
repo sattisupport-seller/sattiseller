@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { maskDateInput, moneyProblem, moneyProblemKey, rangeProblem } from '@/lib/validation';
 
 import { useDeleteExpense, useExpenses, useProducts, useSaveExpense } from '@/api/hooks';
-import { ApiError } from '@/api/client';
+import { FormError, useSendError } from '@/components/FormError';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, SearchField, Segmented, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
@@ -11,14 +12,13 @@ import { EmptyState, ErrorState, Skeleton, useToast, contentColumn, KeyboardScre
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
-import { formatMoney, formatPercentBp, formatPeriodRange, isMoneyInput, todayAlmaty } from '@/lib/format';
+import { formatMoney, formatPercentBp, formatPeriodRange, todayAlmaty } from '@/lib/format';
 import { layout, radii, radii as radiiT, sizes } from '@/theme/tokens';
 
 const PERCENT = /^\d{1,3}([.,]\d{1,2})?$/;
 
 type Kind = 'ads' | 'other';
 type Mode = 'sum' | 'percent';  // К-37: суммой или % от оборота
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 // Расходы магазина на рекламу и прочее (docs/design.md, 12.18).
 export default function ExpensesScreen() {
@@ -36,6 +36,8 @@ export default function ExpensesScreen() {
   const [from, setFrom] = useState(today.slice(0, 8) + '01');
   const [to, setTo] = useState(today);
   const [error, setError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
+  const send = useSendError();
   // К-38 (владелец 7.12): реклама конкретного товара; null — на все товары по доле продаж
   const [product, setProduct] = useState<{ id: string; name: string } | null>(null);
   const [picking, setPicking] = useState(false);
@@ -44,12 +46,19 @@ export default function ExpensesScreen() {
   const productItems = products.data?.pages.flatMap((p) => p.items).slice(0, 30) ?? [];
 
   const submit = async () => {
+    send.clear();
     const raw = amount.replace(/\s/g, '');
     if (mode === 'percent') {
       const pct = Number(raw.replace(',', '.'));
       if (!PERCENT.test(raw) || !(pct > 0 && pct <= 100)) return setError(t('settings.percentInvalid'));
-    } else if (!isMoneyInput(amount) || !amount.trim()) return setError(t('cost.invalid'));
-    if (!ISO.test(from) || !ISO.test(to) || from > to) return setError(t('common.errorBody'));
+    } else {
+      const mp = moneyProblem(amount);
+      if (mp) return setError(t(moneyProblemKey(mp)));
+    }
+    // Б-7: даты — свой текст и под датами, а не «проверьте интернет» под суммой
+    const rp = rangeProblem(from, to);
+    if (rp) return setDateError(rp === 'order' ? t('validation.rangeOrder') : t('validation.dateFormat'));
+    setDateError(null);
     try {
       const value = raw.replace(',', '.');
       await save.mutateAsync({ kind, ...(mode === 'percent' ? { percent: value } : { amount: value }), period_start: from, period_end: to,
@@ -58,7 +67,7 @@ export default function ExpensesScreen() {
       setAmount('');
       setError(null);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      send.fail(e);
     }
   };
 
@@ -139,9 +148,11 @@ export default function ExpensesScreen() {
           ) : null}
           {/* Даты рядом, а на узком экране / крупном шрифте — друг под другом (дата не обрезается слева) */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodFrom')} value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" /></View>
-            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodTo')} value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" /></View>
+            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodFrom')} value={from} onChangeText={(v) => { setFrom(maskDateInput(v)); setDateError(null); }} keyboardType="number-pad" maxLength={10} /></View>
+            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodTo')} value={to} onChangeText={(v) => { setTo(maskDateInput(v)); setDateError(null); }} keyboardType="number-pad" maxLength={10} /></View>
           </View>
+          {dateError ? <Txt variant="footnote" tone="danger" accessibilityRole="alert">{dateError}</Txt> : null}
+          <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry && !save.isPending ? () => { void submit(); } : null} />
           <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
         </Card>
       </KeyboardScrollView>

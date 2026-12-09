@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { CircleCheck } from 'lucide-react-native';
 import { Linking, ScrollView, View } from 'react-native';
+import { apiErrorText } from '@/api/errorText';
 
 import { ApiError } from '@/api/client';
 import {
@@ -78,7 +79,7 @@ export default function PaywallScreen() {
     if (code === 'store_not_configured') return t('subscription.storeNotConnected');
     if (code === 'trial_used' || code === 'trial_used_device') return t('subscription.trialUsed');
     if (code === 'purchase_other_account') return t('subscription.otherAccount');
-    return e instanceof ApiError ? e.message : t('common.unknownError');
+    return apiErrorText(e, t);
   };
 
   const act = async () => {
