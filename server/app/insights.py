@@ -78,11 +78,15 @@ def _price_guard(data: ShopData, facts: list[ItemFact], pid: str, s, period, ads
     if unit_cost is None or s.sold_qty <= 0 or s.net_sales <= 0:
         return None, None
     unit_cost += round_half_up_div(ads.get(pid, 0), s.sold_qty)
-    price = round_half_up_div(s.net_sales, s.sold_qty) if not vat_payer else None
-    if price is None:  # плательщик НДС: net_sales без НДС — цену берём из фактов (с НДС)
-        gross = sum(f.unit_price * f.qty for f in facts if f.product_id == pid and f.is_sale
-                    and f.sale_day is not None and period.start <= f.sale_day <= period.end)
-        price = round_half_up_div(gross, s.sold_qty)
+    # QA-FIN-2: средняя цена продажи — по строкам продаж (цена × шт.), без вычета возвратов: net_sales уже
+    # уменьшены на возвраты, и 2 × 5 000 ₸ с одним возвратом давали «цену» 2 500 ₸. Плательщику НДС —
+    # тоже цена с НДС из фактов, как и раньше.
+    sales = [f for f in facts if f.product_id == pid and f.is_sale
+             and f.sale_day is not None and period.start <= f.sale_day <= period.end]
+    gross_qty = sum(f.qty for f in sales)
+    if gross_qty <= 0:
+        return None, None
+    price = round_half_up_div(sum(f.unit_price * f.qty for f in sales), gross_qty)
     rate = _rate_for(data, s.product.category, today)
     worst = promo_rate_bp(rate)
     per_unit = _per_unit(facts, pid, period)
@@ -90,10 +94,16 @@ def _price_guard(data: ShopData, facts: list[ItemFact], pid: str, s, period, ads
         # фактическая доставка на единицу из заказов (неплательщик — с НДС, плательщик — без) точнее тарифа
         fact_net = per_unit["delivery"] if vat_payer else without_vat(per_unit["delivery"])
         min_price = _min_price_fixed_delivery(unit_cost, worst, fact_net, vat_payer, tax_bp)
+        if unit_profit(min_price, unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp,
+                       delivery_tariff_minor=fact_net).profit_minor < 0:
+            min_price = None  # QA-FIN-8: безубыточной цены нет (комиссия + налог ≥ 100 %)
         worst_unit = unit_profit(price, unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp,
                                  delivery_tariff_minor=fact_net)
     else:  # доставку продавец не платил — прогноз по тарифу Kaspi и порогам суммы заказа
-        min_price = min_price_no_loss(unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp)
+        try:
+            min_price = min_price_no_loss(unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp)
+        except ValueError:  # QA-FIN-8: комиссия + налог ≥ 100 % — безубыточной цены нет, «Обзор» не падает
+            min_price = None
         worst_unit = unit_profit(price, unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp)
     row = {"product_id": pid, "sku": s.product.sku, "name": s.product.name, "sold_qty": s.sold_qty,
            "avg_price_minor": price, "unit_cost_minor": unit_cost,

@@ -537,8 +537,6 @@ def test_product_detail_economics_packaging_split_sums_to_landed():
 # 9. Подсказки «языком денег»: средняя цена и минимальная цена
 # ------------------------------------------------------------------------------------------------------------------
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-2: «Утечки маржи»/карточка товара: средняя цена = чистые продажи / "
-                                       "продано шт., т.е. возвраты занижают цену (2 × 5 000 ₸, 1 возврат → 2 500 ₸)")
 def test_price_guard_avg_price_ignores_returns():
     from app.insights import _price_guard
     from app.reports import ads_by_product, product_stats
@@ -554,8 +552,6 @@ def test_price_guard_avg_price_ignores_returns():
     assert row["avg_price_minor"] == 5000 * T
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-8: ставка комиссии ≥ ~99,5 % (или комиссия + налог ≥ 100 %) — "
-                                       "ValueError в min_price_no_loss роняет «Обзор → деньги» (500)")
 def test_price_guard_survives_extreme_rates():
     from app.insights import _price_guard
     from app.reports import ads_by_product, product_stats

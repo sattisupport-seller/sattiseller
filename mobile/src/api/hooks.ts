@@ -442,7 +442,7 @@ export type MoneyInsights = {
   leaks: {
     items: { product_id: string; sku: string; name: string; sold_qty: number; avg_price_minor: number; unit_cost_minor: number;
       profit_minor: number; margin_bp: number | null; per_unit: { commission: number; delivery: number };
-      worst_rate_bp: number; worst_unit_profit_minor: number; min_price_minor: number }[];
+      worst_rate_bp: number; worst_unit_profit_minor: number; min_price_minor: number | null }[];
     count: number; losing_count: number; month_loss_minor: number; near_zero_bp: number;
   };
   threshold_hints: { product_id: string; name: string; price_minor: number; threshold_tenge: number;
