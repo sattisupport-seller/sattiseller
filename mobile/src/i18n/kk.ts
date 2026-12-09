@@ -90,10 +90,10 @@ export const kk: Dict = {
   },
   calendar: {
     pick: 'Күнді таңдау',
+    tapToPick: 'Күнді таңдау үшін басыңыз',
     prevMonth: 'Алдыңғы ай',
     nextMonth: 'Келесі ай',
     rangeHint: 'Кезеңнің бірінші және соңғы күнін басыңыз',
-    range: '{from} – {to}',
   },
   tabs: {
     overview: 'Шолу',

@@ -157,7 +157,7 @@ export default function StockScreen() {
               ) : (
                 <Txt variant="footnote" tone="secondary">{t('stock.empty')}</Txt>
               )}
-              <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+              <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap', marginTop: spacing.md }}>
                 <Button title={t('stock.inventory')} variant="secondary" onPress={() => setMode({ kind: 'inventory', productId: p.product_id, name: p.name })} />
                 <Button title={t('stock.receipt')} variant="secondary" onPress={() => setMode({ kind: 'receipt', productId: p.product_id, name: p.name })} />
                 {s && s.level === 'out' && !s.delisted && (

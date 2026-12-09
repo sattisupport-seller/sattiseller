@@ -3,7 +3,7 @@ import { CalendarDays, CircleHelp, Sparkles } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { rangeProblem } from '@/lib/validation';
-import { formatLongDate, pickRangeDay } from '@/lib/calendar';
+import { formatLongRange, pickRangeDay } from '@/lib/calendar';
 import { MonthCalendar } from '@/components/ui/Calendar';
 
 import { useAssistantEnabled, useOverview, useShops } from '@/api/hooks';
@@ -113,8 +113,6 @@ export default function OverviewScreen() {
           <Banner text={t('overview.demoBanner')} tone="primary" action={t('overview.more')} onAction={() => router.push('/settings/how-profit')} />
         ) : null}
         {shop?.presentation_mode ? <PresentationCard shopId={shopId} pct={shop.example_cost_pct ?? 60} /> : null}
-        <MoneyCards shopId={shopId} />
-
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md }}>
           <View style={{ flex: 1 }}>
             <Segmented
@@ -188,6 +186,11 @@ export default function OverviewScreen() {
                 deltaLabel={t('overview.vsPrev', { days: periodDays })}
                 badWhenUp
               />
+            </View>
+
+            {/* D-14: период и KPI — сразу под шапкой, большие карточки «Утечки маржи» и др. — ниже */}
+            <View style={{ marginTop: spacing.md }}>
+              <MoneyCards shopId={shopId} />
             </View>
 
             {isEmpty ? (
@@ -325,7 +328,7 @@ export default function OverviewScreen() {
         />
         <Txt variant="subhead" tone={from ? 'primary' : 'secondary'} align="center">
           {from
-            ? t('calendar.range', { from: formatLongDate(from, locale), to: formatLongDate(to || from, locale) })
+            ? formatLongRange(from, to || from, locale)
             : t('calendar.rangeHint')}
         </Txt>
         {rangeError ? <Txt variant="footnote" tone="danger" align="center">{rangeError}</Txt> : null}

@@ -1,4 +1,4 @@
-import { addMonths, daysInMonth, formatLongDate, inRange, monthGrid, pickRangeDay } from './calendar';
+import { addMonths, daysInMonth, formatLongDate, formatLongRange, inRange, monthGrid, pickRangeDay } from './calendar';
 
 describe('календарь (D-9)', () => {
   test('сетка ноября 2026 начинается с воскресенья 1-го: шесть пустых клеток', () => {
@@ -36,4 +36,11 @@ describe('календарь (D-9)', () => {
     expect(formatLongDate('2026-11-19')).toBe('19 ноября 2026');
     expect(formatLongDate('2026-11-19', 'kk')).toBe('2026 ж. 19 қараша');
   });
+});
+
+test('подпись диапазона без повторов', () => {
+  expect(formatLongRange('2026-12-02', '2026-12-08')).toBe('2–8 декабря 2026');
+  expect(formatLongRange('2026-11-28', '2026-12-04')).toBe('28 ноября – 4 декабря 2026');
+  expect(formatLongRange('2026-12-30', '2027-01-05')).toBe('30 декабря 2026 – 5 января 2027');
+  expect(formatLongRange('2026-12-02', '2026-12-02')).toBe('2 декабря 2026');
 });

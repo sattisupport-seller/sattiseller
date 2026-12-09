@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { addMonths, formatLongDate, inRange, monthGrid, MONTHS, WEEKDAYS, ymOf, type Range, type Ym } from '@/lib/calendar';
+import { todayAlmaty } from '@/lib/format';
 import { hitSlop as slop, iconSize, sizes } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -29,6 +30,7 @@ export function MonthCalendar({ value, onPickDay, initial, maxDate, testID }: Ca
   const { t, locale } = useI18n();
   const [ym, setYm] = useState<Ym>(() => ymOf(initial));
   const weeks = monthGrid(ym);
+  const today = todayAlmaty();
   const lang = locale;
   const nextYm = addMonths(ym, 1);
   const nextDisabled = !!maxDate && `${nextYm.y}-${String(nextYm.m).padStart(2, '0')}-01` > maxDate;
@@ -73,7 +75,9 @@ export function MonthCalendar({ value, onPickDay, initial, maxDate, testID }: Ca
                   backgroundColor: inside && !edge ? colors.primarySoft : 'transparent' }}
               >
                 <View style={{ minWidth: 36, minHeight: 36, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: edge ? colors.primary : 'transparent' }}>
+                  backgroundColor: edge ? colors.primary : 'transparent',
+                  // сегодняшний день — тонкая рамка, чтобы было от чего отсчитывать
+                  borderWidth: day === today && !edge ? 1 : 0, borderColor: colors.primary }}>
                   <Txt variant="body" numeric maxFontSizeMultiplier={1.3}
                     tone={edge ? 'onPrimary' : disabled ? 'disabled' : 'primary'}>
                     {Number(day.slice(8))}

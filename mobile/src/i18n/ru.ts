@@ -87,10 +87,10 @@ export const ru = {
   },
   calendar: {
     pick: 'Выбрать дату',
+    tapToPick: 'Нажмите, чтобы выбрать день',
     prevMonth: 'Предыдущий месяц',
     nextMonth: 'Следующий месяц',
     rangeHint: 'Нажмите первый и последний день периода',
-    range: 'С {from} по {to}',
   },
   tabs: {
     overview: 'Обзор',

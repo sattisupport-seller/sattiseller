@@ -747,7 +747,8 @@ def _order_summary(o: Order, data: ShopData) -> dict:
         "status": o.status,
         "created_at": o.created_at.astimezone(data.tz).isoformat(),
         "items_count": sum(i.qty for i in o.items),
-        "summary": f"{len(names)} тов. · {names[0]}" + (" …" if len(names) > 1 else "") if names else "",
+        # «…» читали как обрезанное название — пишем прямо, сколько ещё товаров в заказе
+        "summary": f"{len(names)} тов. · {names[0]}" + (f" и ещё {len(names) - 1}" if len(names) > 1 else "") if names else "",
         "total_minor": total,
     }
 

@@ -189,13 +189,13 @@ export default function AssistantScreen() {
         {hasChat ? (
           <>
             {/* К-35 п.3: карточка и ответ покупателю — всегда под рукой, без возврата к началу чата */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {/* №18: одна прокручиваемая строка вместо двух кнопок столбцом и чипа — диалогу остаётся больше места на SE */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ gap: spacing.sm, alignItems: 'center' }}>
               <Button title={t('assistant.cardProduct')} size="S" variant="secondary" icon={<FileText size={iconSize.sm} color={colors.textPrimary} />}
                 onPress={() => router.push('/assistant/product-draft')} />
               <Button title={t('assistant.cardReply')} size="S" variant="secondary" icon={<MessageCircle size={iconSize.sm} color={colors.textPrimary} />}
                 onPress={() => router.push('/assistant/reply-draft')} />
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {EXAMPLES.slice(0, 3).map((e) => <Chip key={e} label={e} selected={false} onPress={() => send(e)} />)}
             </ScrollView>
           </>

@@ -17,6 +17,7 @@ import { minorToInput, previewProfitPerSale, priceGuardView, unitCostsFromInputs
 import { formatMoney, formatPercentBp, todayAlmaty } from '@/lib/format';
 import { dateProblem, moneyProblem, moneyProblemKey } from '@/lib/validation';
 import { DateField } from '@/components/ui/Calendar';
+import { formatLongDate } from '@/lib/calendar';
 import { ABOVE_PRICE_FACTOR, isFutureDate, purchaseWarning } from '@/lib/softWarnings';
 import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
@@ -27,7 +28,7 @@ type Field = 'purchase' | 'delivery' | 'packaging' | 'other' | 'marketing' | 'st
 export default function CostScreen() {
   // from=economy — открыто из «Экономики одной продажи»: поля с теми цифрами, что видны в этом блоке (К-38)
   const { id, from, period } = useLocalSearchParams<{ id: string; from?: string; period?: string }>();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { colors, spacing, radii } = useTheme();
   const router = useRouter();
   const toast = useToast();
@@ -221,9 +222,9 @@ export default function CostScreen() {
               </Pressable>
             ))}
           {mode === 'date' ? (
-            <DateField value={date} onChange={(v) => { setDate(v); clearError(); }} initial={todayAlmaty()} error={fieldError('date')} testID="cost-date" />
+            <DateField value={date} onChange={(v) => { setDate(v); clearError(); }} initial={todayAlmaty()} placeholder={t('calendar.tapToPick')} error={fieldError('date')} testID="cost-date" />
           ) : null}
-          {futureDate && !fieldError('date') ? <SoftWarning text={t('softWarn.futureDate', { date })} testID="cost-future-warning" /> : null}
+          {futureDate && !fieldError('date') ? <SoftWarning text={t('softWarn.futureDate', { date: formatLongDate(date, locale) })} testID="cost-future-warning" /> : null}
         </View>
 
         <Card>

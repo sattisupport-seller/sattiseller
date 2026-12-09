@@ -74,3 +74,13 @@ export function formatLongDate(iso: string, locale: 'ru' | 'kk' = 'ru'): string 
   if (locale === 'kk') return `${y} ж. ${d} ${MONTHS.kk[m - 1].toLowerCase()}`;
   return `${d} ${MONTHS_GEN_RU[m - 1]} ${y}`;
 }
+
+/** «2–8 декабря 2026», «28 ноября – 4 декабря 2026», «30 декабря 2026 – 5 января 2027». */
+export function formatLongRange(from: string, to: string, locale: 'ru' | 'kk' = 'ru'): string {
+  if (from === to) return formatLongDate(from, locale);
+  const [y1, m1, d1] = from.split('-').map(Number);
+  const [y2, m2] = to.split('-').map(Number);
+  if (locale === 'ru' && y1 === y2 && m1 === m2) return `${d1}–${formatLongDate(to, locale)}`;
+  if (locale === 'ru' && y1 === y2) return `${d1} ${MONTHS_GEN_RU[m1 - 1]} – ${formatLongDate(to, locale)}`;
+  return `${formatLongDate(from, locale)} – ${formatLongDate(to, locale)}`;
+}
