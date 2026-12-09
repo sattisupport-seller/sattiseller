@@ -99,4 +99,15 @@ describe('К-24: отдельного согласия на ИИ нет (экр�
     expect(screen.queryByText('Помощник использует ИИ')).toBeNull();
     expect(mockConsent).not.toHaveBeenCalled();
   });
+
+  test('Б-7: «Повторить» после сбоя не дублирует вопрос в ленте', async () => {
+    mockAskAsync.mockClear();
+    await render(<AssistantScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Спросите о магазине…'), 'Сколько заказов было вчера без отмен?');
+    await fireEvent.press(screen.getByRole('button', { name: 'Применить' }));
+    await screen.findByText('Не удалось получить ответ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));
+    await waitFor(() => expect(mockAskAsync).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByText('Сколько заказов было вчера без отмен?')).toHaveLength(1);
+  });
 });
