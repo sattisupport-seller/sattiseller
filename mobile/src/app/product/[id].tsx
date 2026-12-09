@@ -210,7 +210,7 @@ function MiniKpi({ title, value, tone = 'primary' }: { title: string; value: str
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: spacing.sm, minHeight: sizes.statCard, gap: sp.xs }}>
       <Txt variant="caption" tone="secondary">{title}</Txt>
-      <Txt variant="headline" numeric tone={tone === 'danger' ? 'danger' : 'primary'}>{value}</Txt>
+      <Txt variant="headline" numeric numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} tone={tone === 'danger' ? 'danger' : 'primary'}>{value}</Txt>
     </View>
   );
 }
