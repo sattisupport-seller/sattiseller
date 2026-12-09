@@ -2,6 +2,7 @@ import { Search, X, CircleAlert, Eye, EyeOff } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
+import { fontScale, hitSlop as slop, iconSize, sizes, spacing as sp, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { Txt } from './Text';
@@ -39,7 +40,7 @@ export function TextField({
   const borderWidth = error || focused ? 2 : 1;
 
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: sp.sm }}>
       {label ? <Txt variant="subheadMedium" tone="secondary">{label}</Txt> : null}
       <View
         style={[
@@ -50,9 +51,9 @@ export function TextField({
             borderWidth,
             borderRadius: radii.md,
             paddingHorizontal: spacing.lg,
-            minHeight: multiline ? minHeight ?? 96 : 52,
+            minHeight: multiline ? minHeight ?? sizes.inputMultiline : sizes.input,
             alignItems: multiline ? 'flex-start' : 'center',
-            paddingVertical: multiline ? spacing.md : 0,
+            paddingVertical: multiline ? spacing.md : spacing.xs,
           },
         ]}
       >
@@ -72,12 +73,13 @@ export function TextField({
           returnKeyType={returnKeyType}
           onSubmitEditing={onSubmitEditing}
           multiline={multiline}
+          maxFontSizeMultiplier={fontScale.text}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={[
             styles.input,
             { color: colors.textPrimary, fontFamily: fonts.regular, textAlignVertical: multiline ? 'top' : 'center' },
-            multiline ? { minHeight: 80, width: '100%' } : null,
+            multiline ? { minHeight: sizes.inputMultiline - spacing.lg, width: '100%' } : null,
           ]}
         />
         {suffix ? <Txt variant="body" tone="tertiary">{suffix}</Txt> : null}
@@ -86,16 +88,16 @@ export function TextField({
             accessibilityRole="button"
             accessibilityLabel={revealed ? 'Скрыть' : 'Показать'}
             onPress={() => setRevealed((r) => !r)}
-            hitSlop={10}
+            hitSlop={slop.lg}
             style={{ paddingLeft: spacing.sm }}
           >
-            {revealed ? <EyeOff size={20} color={colors.textTertiary} /> : <Eye size={20} color={colors.textTertiary} />}
+            {revealed ? <EyeOff size={iconSize.md} color={colors.textTertiary} /> : <Eye size={iconSize.md} color={colors.textTertiary} />}
           </Pressable>
         ) : null}
       </View>
       {error ? (
         <View style={styles.row}>
-          <CircleAlert size={16} color={colors.danger} />
+          <CircleAlert size={iconSize.sm} color={colors.danger} />
           <Txt variant="footnote" tone="danger" style={{ flex: 1 }}>{error}</Txt>
         </View>
       ) : hint ? (
@@ -121,7 +123,7 @@ export function SearchField({ value, onChangeText, placeholder }: SearchProps) {
   const { colors, radii, spacing, fonts } = useTheme();
   return (
     <View style={[styles.search, { backgroundColor: colors.surfaceAlt, borderRadius: radii.md, paddingHorizontal: spacing.md }]}>
-      <Search size={20} color={colors.textTertiary} />
+      <Search size={iconSize.md} color={colors.textTertiary} />
       <TextInput
         accessibilityLabel={placeholder}
         value={value}
@@ -131,11 +133,12 @@ export function SearchField({ value, onChangeText, placeholder }: SearchProps) {
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
+        maxFontSizeMultiplier={fontScale.text}
         style={[styles.input, { color: colors.textPrimary, fontFamily: fonts.regular, marginLeft: spacing.sm }]}
       />
       {value ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Очистить" onPress={() => onChangeText('')} hitSlop={10}>
-          <X size={18} color={colors.textTertiary} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Очистить" onPress={() => onChangeText('')} hitSlop={slop.lg}>
+          <X size={iconSize.md} color={colors.textTertiary} />
         </Pressable>
       ) : null}
     </View>
@@ -171,16 +174,18 @@ export function Segmented<T extends string>({ value, options, onChange, accessib
               styles.segment,
               {
                 backgroundColor: selected ? colors.surface : 'transparent',
-                borderRadius: radii.sm - 2,
+                borderRadius: radii.sm - sp['2xs'],
                 shadowColor: '#101828',
                 shadowOpacity: selected && colors.bg !== '#0C0F16' ? 0.08 : 0,
-                shadowRadius: 2,
-                shadowOffset: { width: 0, height: 1 },
+                shadowRadius: sp['2xs'],
+                shadowOffset: { width: 0, height: sizes.hairline },
                 elevation: selected ? 1 : 0,
               },
             ]}
           >
-            <Txt variant="subhead" tone={selected ? 'primary' : 'secondary'} style={{ fontFamily: selected ? fonts.semibold : fonts.medium }}>
+            <Txt variant="subhead" tone={selected ? 'primary' : 'secondary'} align="center" maxFontSizeMultiplier={fontScale.control}
+              numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}
+              style={{ fontFamily: selected ? fonts.semibold : fonts.medium }}>
               {o.label}
             </Txt>
           </Pressable>
@@ -196,9 +201,10 @@ export function Row({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   field: { flexDirection: 'row', flex: 0 },
-  input: { flex: 1, fontSize: 16, paddingVertical: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  search: { height: 44, flexDirection: 'row', alignItems: 'center' },
-  segmented: { flexDirection: 'row', padding: 2, height: 36 },
-  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 32, minWidth: 44 },
+  input: { flex: 1, fontSize: typography.body.size, paddingVertical: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: sp.sm },
+  // высоты — минимальные: при крупном шрифте элемент растёт, а не обрезает текст
+  search: { minHeight: sizes.search, flexDirection: 'row', alignItems: 'center' },
+  segmented: { flexDirection: 'row', padding: sp['2xs'], minHeight: sizes.segmented },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: sizes.segmented - sp.xs, minWidth: sizes.touch, paddingHorizontal: sp.xs },
 });

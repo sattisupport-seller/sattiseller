@@ -1,0 +1,29 @@
+# Вход в демо и «Обзор»: KPI и переключатель периода видны (стенд — docs/qa/PROTOCOL.md).
+# Запуск: C:\Users\user\tools\maestro\bin\maestro.bat test mobile/.maestro/01-demo-overview.yaml
+appId: host.exp.exponent
+---
+- openLink: exp://127.0.0.1:8090
+- extendedWaitUntil:
+    visible:
+      text: "(Попробовать на демо-магазине|Обзор)"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "Попробовать на демо-магазине"
+    commands:
+      - tapOn: "Попробовать на демо-магазине"
+- extendedWaitUntil:
+    visible: "Обзор"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      text: "7 дн"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "7 дн"
+- scrollUntilVisible:
+    element:
+      text: "Расчётная прибыль"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "Расчётная прибыль"

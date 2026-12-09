@@ -11,6 +11,8 @@ import { request } from '@/api/client';
 import { errorMessage, useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
+import { spacing as sp, radii as radiiT, sizes } from '@/theme/tokens';
+import { FormScroll } from '@/components/ui/Overlays';
 
 // Первый вход: название магазина, часовой пояс, язык (docs/design.md, 12.3, шаг 3).
 export default function ShopSetup() {
@@ -48,7 +50,7 @@ export default function ShopSetup() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
-      <View style={{ flex: 1, padding: spacing.lg, gap: spacing.lg }}>
+      <FormScroll gap={spacing.lg}>
         <TextField
           label={t('shopSetup.name')}
           value={name}
@@ -63,7 +65,7 @@ export default function ShopSetup() {
         />
         <Card>
           <Txt variant="footnoteStrong" tone="secondary">{t('shopSetup.tz')}</Txt>
-          <Txt variant="body" style={{ marginTop: 4 }}>{t('shopSetup.tzAlmaty')}</Txt>
+          <Txt variant="body" style={{ marginTop: sp.xs }}>{t('shopSetup.tzAlmaty')}</Txt>
         </Card>
         <Pressable
           accessibilityRole="checkbox"
@@ -73,13 +75,13 @@ export default function ShopSetup() {
             setAge((v) => !v);
             setError(null);
           }}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: sizes.touch }}
         >
           <View
             style={{
-              width: 24,
-              height: 24,
-              borderRadius: 6,
+              width: sizes.checkbox,
+              height: sizes.checkbox,
+              borderRadius: radiiT.xs,
               borderWidth: 2,
               borderColor: age ? colors.primary : colors.borderStrong,
               backgroundColor: age ? colors.primary : colors.surface,
@@ -90,7 +92,7 @@ export default function ShopSetup() {
         <View style={{ marginTop: 'auto' }}>
           <Button title={t('shopSetup.done')} onPress={submit} loading={busy} fullWidth />
         </View>
-      </View>
+      </FormScroll>
     </SafeAreaView>
   );
 }

@@ -39,6 +39,7 @@ export function MoneyCards({ shopId }: { shopId: string | null }) {
               <ListRow
                 key={i.product_id}
                 title={i.name}
+                subtitleLines={0}
                 subtitle={t('money.leakRow', {
                   profit: formatMoney(i.profit_minor, 'auto'),
                   commission: formatMoney(i.per_unit.commission),

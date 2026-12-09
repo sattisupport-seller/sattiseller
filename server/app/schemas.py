@@ -124,6 +124,7 @@ class OrderItemOut(BaseModel):
     gross_minor: int
     commission_minor: int | None
     commission_source: str
+    delivery_minor: int | None = None  # доставка покупателю за счёт продавца (уже входит в profit_minor)
     tax_minor: int | None = None
     tax_rate_bp: int | None = None
     landed_minor: int | None
@@ -162,6 +163,8 @@ class EconomicsOut(BaseModel):
     purchase_delivery_minor: int = 0  # К-37: закупка + доставка до склада
     packaging_minor: int = 0  # К-37: упаковка на единицу
     other_cost_minor: int = 0  # К-37: прочие затраты на единицу
+    marketing_minor: int = 0  # К-38: маркетинг на единицу (свой + реклама из «Расходов»)
+    ads_minor: int = 0  # К-38: из них реклама из «Расходов» на единицу
     commission_bp: int
     commission_minor: int
     delivery_minor: int
@@ -174,6 +177,7 @@ class CurrentCostOut(BaseModel):
     delivery_to_warehouse_minor: int
     packaging_minor: int
     other_minor: int
+    marketing_minor: int = 0
     effective_from: str | None
     source: str
 
@@ -197,6 +201,32 @@ class DailyUnitsOut(BaseModel):
     qty: int
 
 
+class ThresholdHintOut(BaseModel):
+    threshold_tenge: int
+    suggested_price_minor: int
+    gain_per_order_minor: int
+
+
+class ProductStockOut(BaseModel):
+    current: int
+    buffer: int = 0  # буфер автоснятия, по умолчанию 0
+    for_sale: int  # max(остаток − буфер, 0)
+    level: str | None = None  # out | t3 | t5 | t10
+    delisted: bool = False
+    example: bool = False
+
+
+class PriceGuardOut(BaseModel):
+    """Этап 2: то же, что «Обзор» (/money) за 30 дней, для одного товара."""
+    period: PeriodOut
+    vat_payer: bool
+    avg_price_minor: int | None = None
+    min_price_minor: int | None = None
+    worst_rate_bp: int | None = None
+    threshold_hint: ThresholdHintOut | None = None
+    stock: ProductStockOut | None = None
+
+
 class ProductDetailOut(BaseModel):
     product: ProductRowOut
     period: PeriodOut
@@ -207,6 +237,7 @@ class ProductDetailOut(BaseModel):
     returns: list[ProductReturnOut]
     data_complete: bool
     commission_note: str | None = None  # К-16.2: нет ставки комиссии для категории
+    price_guard: PriceGuardOut | None = None  # этап 2
 
 
 class MissingCostProductOut(BaseModel):
@@ -341,6 +372,8 @@ class ExpenseOut(BaseModel):
     percent_bp: int | None = None  # К-37: расход в процентах от оборота
     period_start: str
     period_end: str
+    product_id: str | None = None  # К-38: реклама товара; пусто — на все товары
+    product_name: str | None = None
 
 
 class ExpensesOut(BaseModel):
@@ -353,6 +386,7 @@ class CostVersionOut(BaseModel):
     delivery_to_warehouse_minor: int
     packaging_minor: int
     other_minor: int
+    marketing_minor: int = 0
     landed_unit_minor: int
     effective_from: str | None
     source: str

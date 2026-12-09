@@ -18,7 +18,7 @@ type LineProps = {
 
 // Линейный график по дням: основная серия primary 2,5 pt с заливкой 12%, сравнение — пунктир (docs/design.md, 3.5 и 10.17).
 export function LineChart({ values, prev, labels, height = 180, format, accessibilityLabel }: LineProps) {
-  const { colors } = useTheme();
+  const { colors, radii, spacing } = useTheme();
   const [width, setWidth] = useState(300);
   const [active, setActive] = useState<number | null>(null);
   const all = [...values, ...(prev ?? [])];
@@ -80,7 +80,7 @@ export function LineChart({ values, prev, labels, height = 180, format, accessib
         <Txt variant="caption" tone="tertiary">{labels[labels.length - 1] ?? ''}</Txt>
       </View>
       {active !== null ? (
-        <View style={{ position: 'absolute', top: 0, left: Math.min(Math.max(0, x(active, values.length) - 70), width - 150), backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 8 }}>
+        <View style={{ position: 'absolute', top: 0, left: Math.min(Math.max(0, x(active, values.length) - 70), width - 150), backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.sm, padding: spacing.sm, maxWidth: 150 }}>
           <Txt variant="caption" tone="tertiary">{labels[active]}</Txt>
           <Txt variant="footnoteStrong" numeric>{format(values[active])}</Txt>
           {prev && prev[active] !== undefined ? <Txt variant="caption" tone="tertiary">прошлый период: {format(prev[active])}</Txt> : null}

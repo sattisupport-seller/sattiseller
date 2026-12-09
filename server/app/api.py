@@ -982,6 +982,9 @@ def get_product(shop_id: str, product_id: str, period: str = Query("30d"),
     has_rate = db.scalar(select(CommissionPreset.id).where(
         CommissionPreset.shop_id == shop.id, CommissionPreset.category == product.category).limit(1)) is not None
     out["commission_note"] = None if has_rate else "уточнить комиссию: для категории «" + product.category + "» нет ставки"
+    # этап 2: минимальная цена, подсказка о пороге, НДС и склад — та же функция, что у «Обзора» (/money)
+    from .insights import product_price_guard
+    out["price_guard"] = product_price_guard(db, data, facts, product.id, _now())
     return out
 
 
@@ -992,6 +995,7 @@ class CostIn(BaseModel):
     delivery_to_warehouse: str = "0"
     packaging: str = "0"
     other: str = "0"
+    marketing: str = "0"  # К-38: маркетинг на единицу
     apply_to_history: bool | None = None  # None — по правилам раздела 7.5
     effective_from: date | None = None
     # К-24: остаток на сейчас вместе с себестоимостью — запись «инвентаризация» в журнале склада
@@ -1011,7 +1015,9 @@ def _minor(value: str) -> int:
 
 
 def _add_cost(db: DbSession, shop: Shop, product: Product, body: CostIn, source: str,
-              batch_id: str | None = None) -> ProductCostVersion:
+              batch_id: str | None = None, supersede: bool = False) -> ProductCostVersion:
+    """supersede (К-38, владелец 7.12): продавец явно выбрал «Ко всей истории» у товара, где затраты уже есть, —
+    новая версия действует с начала истории, прежние помечаются заменёнными (отмена новой их возвращает)."""
     presentation_service.drop_product_examples(db, shop.id, product.id, cost=True)  # К-33 А3: свои цифры главнее
     versions = db.scalars(select(ProductCostVersion).where(ProductCostVersion.product_id == product.id,
                                                            ProductCostVersion.cancelled.is_(False))).all()
@@ -1020,6 +1026,8 @@ def _add_cost(db: DbSession, shop: Shop, product: Product, body: CostIn, source:
         eff = body.effective_from
     elif not versions:
         eff = None if (body.apply_to_history in (None, True)) else today
+    elif supersede and body.apply_to_history is True:
+        eff = None
     else:
         eff = today
     v = ProductCostVersion(
@@ -1028,10 +1036,16 @@ def _add_cost(db: DbSession, shop: Shop, product: Product, body: CostIn, source:
         delivery_to_warehouse_minor=_minor(body.delivery_to_warehouse),
         packaging_minor=_minor(body.packaging),
         other_minor=_minor(body.other),
+        marketing_minor=_minor(body.marketing),
         effective_from=eff, source=source, import_batch_id=batch_id,
     )
     db.add(v)
     db.flush()
+    if versions and eff is None and supersede:
+        for old in versions:
+            old.cancelled = True
+            old.superseded_by = v.id
+        db.flush()
     return v
 
 
@@ -1297,21 +1311,23 @@ def cost_version_create(shop_id: str, product_id: str, body: CostIn,
     if product is None or product.shop_id != shop.id:
         raise ApiError(404, "not_found")
     # QA-06: повтор той же отправки в течение минуты (двойной тап, повтор сети) не создаёт вторую версию
-    values = (_minor(body.purchase), _minor(body.delivery_to_warehouse), _minor(body.packaging), _minor(body.other))
+    values = (_minor(body.purchase), _minor(body.delivery_to_warehouse), _minor(body.packaging), _minor(body.other),
+              _minor(body.marketing))
     recent = db.scalar(select(ProductCostVersion).where(
         ProductCostVersion.shop_id == shop.id, ProductCostVersion.product_id == product.id,
         ProductCostVersion.cancelled.is_(False), ProductCostVersion.source != presentation_service.EXAMPLE,
         ProductCostVersion.created_at >= datetime.now(timezone.utc) - timedelta(seconds=60),
     ).order_by(ProductCostVersion.created_at.desc()).limit(1))
     if recent is not None and (recent.purchase_minor, recent.delivery_to_warehouse_minor,
-                               recent.packaging_minor, recent.other_minor) == values \
-            and (body.effective_from is None or recent.effective_from == body.effective_from):
+                               recent.packaging_minor, recent.other_minor, recent.marketing_minor) == values \
+            and (body.effective_from is None or recent.effective_from == body.effective_from) \
+            and not (body.apply_to_history is True and recent.effective_from is not None):
         if body.stock_qty is not None:
             _record_inventory(db, shop, product.id, body.stock_qty)
             db.commit()
             reportcache.invalidate(shop.id)
         return _version_json(recent)
-    v = _add_cost(db, shop, product, body, "manual")
+    v = _add_cost(db, shop, product, body, "manual", supersede=True)
     if body.stock_qty is not None:
         _record_inventory(db, shop, product.id, body.stock_qty)
     db.commit()
@@ -1328,6 +1344,11 @@ def cost_version_cancel(shop_id: str, version_id: str, principal: Principal = De
     if v is None or v.shop_id != shop.id:
         raise ApiError(404, "not_found")
     v.cancelled = True
+    # К-38: версии, заменённые этой «ко всей истории», снова действуют
+    for old in db.scalars(select(ProductCostVersion).where(ProductCostVersion.shop_id == shop.id,
+                                                           ProductCostVersion.superseded_by == v.id)).all():
+        old.cancelled = False
+        old.superseded_by = None
     db.commit()
     reportcache.invalidate(shop.id)  # AUD-12: данные отчётов изменились
     return {"id": v.id, "cancelled": True}
@@ -1377,6 +1398,7 @@ def _version_json(v: ProductCostVersion) -> dict:
         "delivery_to_warehouse_minor": v.delivery_to_warehouse_minor,
         "packaging_minor": v.packaging_minor,
         "other_minor": v.other_minor,
+        "marketing_minor": v.marketing_minor,
         "landed_unit_minor": v.landed_unit_minor,
         "effective_from": v.effective_from.isoformat() if v.effective_from else None,
         "source": v.source,
@@ -1483,6 +1505,7 @@ class ExpenseIn(BaseModel):
     percent: str | None = None  # К-37: «% от оборота» вместо суммы (например, «5» или «2,5»)
     period_start: date
     period_end: date
+    product_id: str | None = None  # К-38: реклама конкретного товара
 
 
 def _percent_bp(raw: str) -> int:
@@ -1510,8 +1533,10 @@ def expenses_list(shop_id: str, principal: Principal = Depends(get_principal),
         amount = r.amount_minor
         if r.percent_bp is not None:
             amount = expenses_in([r], Period(r.period_start, r.period_end), sales)[r.kind]
+        product = db.get(Product, r.product_id) if r.product_id else None
         items.append({"id": r.id, "kind": r.kind, "amount_minor": amount, "percent_bp": r.percent_bp,
-                      "period_start": r.period_start.isoformat(), "period_end": r.period_end.isoformat()})
+                      "period_start": r.period_start.isoformat(), "period_end": r.period_end.isoformat(),
+                      "product_id": r.product_id, "product_name": product.name if product else None})
     return {"items": items}
 
 
@@ -1524,7 +1549,11 @@ def expenses_create(shop_id: str, body: ExpenseIn, principal: Principal = Depend
     if (body.amount is None) == (body.percent is None):
         raise ApiError(422, "validation", "Укажите сумму или процент от оборота.")
     percent_bp = _percent_bp(body.percent) if body.percent is not None else None
-    e = ExpenseEntry(shop_id=shop.id, kind=body.kind, amount_minor=_minor(body.amount) if body.amount is not None else 0,
+    if body.product_id is not None:
+        if body.kind != "ads":
+            raise ApiError(422, "validation", "Товар указывается только для рекламы.")
+        _product_of_shop(db, shop, body.product_id)
+    e = ExpenseEntry(product_id=body.product_id, shop_id=shop.id, kind=body.kind, amount_minor=_minor(body.amount) if body.amount is not None else 0,
                      percent_bp=percent_bp, period_start=body.period_start, period_end=body.period_end, source="manual")
     db.add(e)
     db.commit()

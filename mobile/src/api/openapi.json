@@ -715,6 +715,11 @@
             ],
             "title": "Effective From"
           },
+          "marketing": {
+            "default": "0",
+            "title": "Marketing",
+            "type": "string"
+          },
           "other": {
             "default": "0",
             "title": "Other",
@@ -776,6 +781,11 @@
           },
           "landed_unit_minor": {
             "title": "Landed Unit Minor",
+            "type": "integer"
+          },
+          "marketing_minor": {
+            "default": 0,
+            "title": "Marketing Minor",
             "type": "integer"
           },
           "other_minor": {
@@ -859,6 +869,11 @@
               }
             ],
             "title": "Effective From"
+          },
+          "marketing_minor": {
+            "default": 0,
+            "title": "Marketing Minor",
+            "type": "integer"
           },
           "other_minor": {
             "title": "Other Minor",
@@ -955,6 +970,11 @@
       },
       "EconomicsOut": {
         "properties": {
+          "ads_minor": {
+            "default": 0,
+            "title": "Ads Minor",
+            "type": "integer"
+          },
           "avg_price_minor": {
             "title": "Avg Price Minor",
             "type": "integer"
@@ -973,6 +993,11 @@
           },
           "landed_minor": {
             "title": "Landed Minor",
+            "type": "integer"
+          },
+          "marketing_minor": {
+            "default": 0,
+            "title": "Marketing Minor",
             "type": "integer"
           },
           "other_cost_minor": {
@@ -1103,6 +1128,17 @@
             "format": "date",
             "title": "Period Start",
             "type": "string"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
           }
         },
         "required": [
@@ -1145,6 +1181,28 @@
           "period_start": {
             "title": "Period Start",
             "type": "string"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
           }
         },
         "required": [
@@ -1878,6 +1936,17 @@
             "title": "Cost Source",
             "type": "string"
           },
+          "delivery_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Minor"
+          },
           "gross_minor": {
             "title": "Gross Minor",
             "type": "integer"
@@ -2176,6 +2245,77 @@
         "title": "PresentationIn",
         "type": "object"
       },
+      "PriceGuardOut": {
+        "description": "Этап 2: то же, что «Обзор» (/money) за 30 дней, для одного товара.",
+        "properties": {
+          "avg_price_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Price Minor"
+          },
+          "min_price_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Price Minor"
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductStockOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threshold_hint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThresholdHintOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vat_payer": {
+            "title": "Vat Payer",
+            "type": "boolean"
+          },
+          "worst_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Rate Bp"
+          }
+        },
+        "required": [
+          "period",
+          "vat_payer"
+        ],
+        "title": "PriceGuardOut",
+        "type": "object"
+      },
       "ProductDetailOut": {
         "properties": {
           "commission_note": {
@@ -2229,6 +2369,16 @@
           },
           "period": {
             "$ref": "#/components/schemas/PeriodOut"
+          },
+          "price_guard": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceGuardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "product": {
             "$ref": "#/components/schemas/ProductRowOut"
@@ -2355,6 +2505,50 @@
           "badges"
         ],
         "title": "ProductRowOut",
+        "type": "object"
+      },
+      "ProductStockOut": {
+        "properties": {
+          "buffer": {
+            "default": 0,
+            "title": "Buffer",
+            "type": "integer"
+          },
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "delisted": {
+            "default": false,
+            "title": "Delisted",
+            "type": "boolean"
+          },
+          "example": {
+            "default": false,
+            "title": "Example",
+            "type": "boolean"
+          },
+          "for_sale": {
+            "title": "For Sale",
+            "type": "integer"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          }
+        },
+        "required": [
+          "current",
+          "for_sale"
+        ],
+        "title": "ProductStockOut",
         "type": "object"
       },
       "ProductsPageOut": {
@@ -3106,6 +3300,29 @@
           "accepted"
         ],
         "title": "TermsIn",
+        "type": "object"
+      },
+      "ThresholdHintOut": {
+        "properties": {
+          "gain_per_order_minor": {
+            "title": "Gain Per Order Minor",
+            "type": "integer"
+          },
+          "suggested_price_minor": {
+            "title": "Suggested Price Minor",
+            "type": "integer"
+          },
+          "threshold_tenge": {
+            "title": "Threshold Tenge",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "threshold_tenge",
+          "suggested_price_minor",
+          "gain_per_order_minor"
+        ],
+        "title": "ThresholdHintOut",
         "type": "object"
       },
       "ValidationError": {

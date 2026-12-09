@@ -37,7 +37,7 @@ test('К-24: без остатка затраты не сохраняются; �
   await renderScreen();
   await fireEvent.changeText(screen.getByLabelText('Закупка'), '2800');
   await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
-  expect(await screen.findByText('Укажите остаток (0 — можно)')).toBeTruthy();
+  expect((await screen.findAllByText('Укажите остаток (0 — можно)')).length).toBeGreaterThan(0); // у поля и у кнопки «Сохранить» (f5886eb)
   expect(mockSave).not.toHaveBeenCalled();
   await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '5');
   await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
@@ -47,7 +47,7 @@ test('К-24: без остатка затраты не сохраняются; �
 test('без закупки затраты не сохраняются', async () => {
   await renderScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
-  expect(await screen.findByText('Укажите закупочную цену')).toBeTruthy();
+  expect((await screen.findAllByText('Укажите закупочную цену')).length).toBeGreaterThan(0); // у поля и у кнопки «Сохранить»
   expect(mockSave).not.toHaveBeenCalled();
 });
 
@@ -62,6 +62,7 @@ test('закупка с запятой и доставка сохраняютс�
     delivery_to_warehouse: '150',
     packaging: '0',
     other: '0',
+    marketing: '0',
     apply_to_history: true,
     effective_from: null,
     stock_qty: 0,

@@ -9,10 +9,11 @@ from __future__ import annotations
 import csv
 import io
 import json
+import logging
 import re
 import zipfile
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
 from openpyxl import load_workbook
@@ -20,6 +21,8 @@ from openpyxl import load_workbook
 from .config import settings
 from .errors import ApiError
 from .money import parse_tenge_to_minor
+
+log = logging.getLogger("satti.imports")
 
 FIELDS = ["sku", "purchase", "delivery_to_warehouse", "packaging", "other", "effective_from"]
 REQUIRED = ["sku", "purchase"]
@@ -91,10 +94,24 @@ def _check_unzipped(content: bytes) -> None:
 
 
 def _parse_xlsx(content: bytes) -> ParsedFile:
+    """К-38 (7.12, файл владельца с iPhone → «Внутренняя ошибка»): ошибка openpyxl при построчном чтении
+    не перехватывалась. Сначала потоковое чтение; не вышло — обычное; не вышло и так — понятный отказ."""
     _check_unzipped(content)
+    for read_only in (True, False):
+        try:
+            return _parse_xlsx_mode(content, read_only)
+        except ApiError:
+            raise
+        except Exception:  # noqa: BLE001
+            log.warning("xlsx: не удалось прочитать (read_only=%s)", read_only, exc_info=True)
+    raise ApiError(400, "import_bad_file",
+                   "Не удалось прочитать файл Excel. Откройте его и сохраните заново как .xlsx или CSV.")
+
+
+def _parse_xlsx_mode(content: bytes, read_only: bool) -> ParsedFile:
     try:
-        values_wb = load_workbook(io.BytesIO(content), data_only=True, read_only=True)
-        formulas_wb = load_workbook(io.BytesIO(content), data_only=False, read_only=True)
+        values_wb = load_workbook(io.BytesIO(content), data_only=True, read_only=read_only)
+        formulas_wb = load_workbook(io.BytesIO(content), data_only=False, read_only=read_only)
     except Exception as exc:  # noqa: BLE001
         raise ApiError(400, "import_bad_file") from exc
     # строки читаются потоком; лимит проверяется по мере чтения, а не после загрузки всей таблицы (AUD-06)
@@ -104,7 +121,7 @@ def _parse_xlsx(content: bytes) -> ParsedFile:
     next(it_f, None)
     if header is None:
         raise ApiError(400, "import_bad_file", "Файл пустой.")
-    columns = [str(c).strip() if c is not None else "" for c in header]
+    columns = _unique_columns([str(c).strip() if c is not None else "" for c in header])
     out: list[RawRow] = []
     for idx, row in enumerate(it_v, start=2):
         frow = next(it_f, ())
@@ -142,7 +159,7 @@ def _parse_csv(content: bytes) -> ParsedFile:
     header = next(reader, None)
     if header is None:
         raise ApiError(400, "import_bad_file", "Файл пустой.")
-    columns = [c.strip() for c in header]
+    columns = _unique_columns([c.strip() for c in header])
     out = []
     for idx, row in enumerate(reader, start=2):
         if not any(c.strip() for c in row):
@@ -151,6 +168,21 @@ def _parse_csv(content: bytes) -> ParsedFile:
         if len(out) > settings.import_max_rows:
             raise ApiError(400, "import_bad_file", "В файле больше 5 000 строк.")
     return ParsedFile(columns=columns, rows=out)
+
+
+def _unique_columns(names: list[str]) -> list[str]:
+    """К-38: колонки сопоставляются по названию — пустые и повторы получают свои имена
+    («Колонка 3», «Сумма (2)»); иначе выбор колонки неоднозначен, а приложение падало на одинаковых ключах."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for i, name in enumerate(names, start=1):
+        base = name or f"Колонка {i}"
+        cand, n = base, 2
+        while cand in seen:
+            cand, n = f"{base} ({n})", n + 1
+        seen.add(cand)
+        out.append(cand)
+    return out
 
 
 def auto_mapping(columns: list[str]) -> dict[str, str | None]:
@@ -373,10 +405,14 @@ def load_payload(text: str) -> ParsedFile:
 
 
 def _jsonable(v):
-    if isinstance(v, (datetime, date)):
+    if isinstance(v, (datetime, date, time)):
         return v.isoformat()
     if isinstance(v, Decimal):
         return str(v)
     if isinstance(v, float):
         return repr(v)
-    return v
+    if isinstance(v, timedelta):  # К-38: ячейка-длительность в Excel
+        return str(v)
+    if v is None or isinstance(v, (str, int, bool)):
+        return v
+    return str(v)  # К-38: любой другой тип ячейки — текстом, а не «Внутренняя ошибка»

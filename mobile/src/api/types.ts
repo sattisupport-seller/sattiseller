@@ -115,7 +115,8 @@ export type ReplyDraft = { reply: string; warnings: string[] };
 export type Commission = S<'CommissionOut'>;
 
 // К-37: percent_bp — расход «% от оборота»; amount_minor тогда — сумма по продажам за период расхода
-export type Expense = { id: string; kind: 'ads' | 'other'; amount_minor: number; percent_bp?: number | null; period_start: string; period_end: string };
+export type Expense = { id: string; kind: 'ads' | 'other'; amount_minor: number; percent_bp?: number | null; period_start: string; period_end: string;
+  product_id?: string | null; product_name?: string | null };
 
 export type AppConfig = {
   min_supported_version_ios: string;

@@ -131,10 +131,14 @@ class ProductCostVersion(Base):
     delivery_to_warehouse_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     packaging_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     other_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    # К-38 (владелец 7.12): маркетинг на единицу — вычитается из прибыли с продажи, как упаковка и прочее
+    marketing_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     effective_from: Mapped[date | None] = mapped_column(Date, nullable=True)
     source: Mapped[str] = mapped_column(String(32), default="manual")  # manual | import | demo | example (К-33 А3)
     import_batch_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     cancelled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # К-38: версию заменила «ко всей истории» версия с этим id; отмена той версии возвращает эту
+    superseded_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     @property
@@ -144,6 +148,7 @@ class ProductCostVersion(Base):
             + self.delivery_to_warehouse_minor
             + self.packaging_minor
             + self.other_minor
+            + (self.marketing_minor or 0)
         )
 
 
@@ -231,6 +236,8 @@ class ExpenseEntry(Base):
     # К-37 (30.11, просьба владельца): расход «% от оборота» — доля чистых продаж за дни периода (базисные пункты).
     # Задан — amount_minor не используется (0), сумма считается в отчёте по продажам за пересечение периодов.
     percent_bp: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # К-38 (владелец 7.12): реклама конкретного товара; пусто — делится на все товары по доле продаж
+    product_id: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     period_start: Mapped[date] = mapped_column(Date)
     period_end: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(16), default="manual")

@@ -2,6 +2,7 @@ import { ChevronRight, CircleCheck, Info, TriangleAlert } from 'lucide-react-nat
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { hitSlop as slop, iconSize, sizes, spacing as sp } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { Txt } from './Text';
@@ -57,37 +58,43 @@ export function Badge({ label, tone = 'neutral', icon }: { label: string; tone?:
       accessible
       accessibilityLabel={label}
       style={{
-        height: 22,
+        minHeight: sizes.badge,
         paddingHorizontal: spacing.sm,
+        paddingVertical: spacing['2xs'],
         borderRadius: radii.xs,
         backgroundColor: t.bg(colors),
         borderWidth: t.border ? 1 : 0,
         borderColor: colors.borderStrong,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 4,
+        gap: spacing.xs,
         alignSelf: 'flex-start',
+        maxWidth: '100%',
       }}
     >
       {icon}
-      <Txt variant="captionStrong" style={{ color: t.fg(colors) }}>{label}</Txt>
+      <Txt variant="captionStrong" style={{ color: t.fg(colors), flexShrink: 1 }}>{label}</Txt>
     </View>
   );
 }
 
-// Чип-фильтр: высота 32, радиус full, поля 12 (docs/design.md, 10.6).
+// Чип-фильтр: высота от 36 (зона нажатия 44 за счёт hitSlop), радиус full, поля 12 (docs/design.md, 10.6).
+// Высота минимальная: длинная подпись или крупный шрифт переносятся, а не срезаются.
 export function Chip({ label, selected, onPress, count }: { label: string; selected: boolean; onPress: () => void; count?: number }) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, radii } = useTheme();
   return (
     <Pressable
+      hitSlop={slop.sm}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={count !== undefined ? `${label}, ${count}` : label}
       onPress={onPress}
       style={{
-        height: 32,
-        paddingHorizontal: 12,
-        borderRadius: 9999,
+        minHeight: sizes.chip,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.xs,
+        borderRadius: radii.xl,
+        maxWidth: '100%',
         borderWidth: 1,
         borderColor: selected ? colors.primary : colors.border,
         backgroundColor: selected ? colors.primarySoft : colors.surface,
@@ -95,7 +102,7 @@ export function Chip({ label, selected, onPress, count }: { label: string; selec
         marginRight: spacing.sm,
       }}
     >
-      <Txt variant="subheadMedium" tone={selected ? 'primaryText' : 'secondary'}>
+      <Txt variant="subheadMedium" tone={selected ? 'primaryText' : 'secondary'} style={{ flexShrink: 1 }}>
         {count !== undefined ? `${label} ${count}` : label}
       </Txt>
     </Pressable>
@@ -119,10 +126,10 @@ export function Banner({ text, tone = 'info', action, onAction }: {
       accessibilityRole="alert"
       style={[styles.banner, { backgroundColor: map.bg, borderRadius: radii.md, padding: spacing.md }]}
     >
-      <map.Icon size={20} color={map.fg} />
+      <map.Icon size={iconSize.md} color={map.fg} />
       <Txt variant="subhead" style={{ color: map.fg, flex: 1 }}>{text}</Txt>
       {action && onAction ? (
-        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={slop.lg}>
           <Txt variant="buttonS" style={{ color: map.fg }}>{action}</Txt>
         </Pressable>
       ) : null}
@@ -137,10 +144,10 @@ export function Section({ title, action, onAction, children }: {
   const { colors, spacing } = useTheme();
   return (
     <View style={{ marginTop: spacing['2xl'], gap: spacing.sm }}>
-      <View style={styles.between}>
-        <Txt variant="footnoteStrong" tone="secondary" accessibilityRole="header">{title}</Txt>
+      <View style={[styles.between, { gap: spacing.md }]}>
+        <Txt variant="footnoteStrong" tone="secondary" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
         {action && onAction ? (
-          <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={onAction} hitSlop={slop.lg}>
             <Txt variant="buttonS" style={{ color: colors.primary }}>{action}</Txt>
           </Pressable>
         ) : null}
@@ -160,17 +167,20 @@ export function CoverageBar({ bp }: { bp: number }) {
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}
       accessibilityLabel={`Покрытие ${Math.round(pct)}%`}
-      style={{ height: 8, borderRadius: radii.full, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}
+      style={{ height: sizes.progressThick, borderRadius: radii.full, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}
     >
-      <View style={{ width: `${pct}%`, height: 8, backgroundColor: color, borderRadius: radii.full }} />
+      <View style={{ width: `${pct}%`, height: sizes.progressThick, backgroundColor: color, borderRadius: radii.full }} />
     </View>
   );
 }
 
 // Строка списка: минимальная высота 56, вертикальные отступы 12 (docs/design.md, 10.9).
-export function ListRow({ title, subtitle, right, badges, onPress, accessibilityLabel, last }: {
+export function ListRow({ title, subtitle, right, badges, onPress, accessibilityLabel, last, titleLines = 2, subtitleLines = 2 }: {
   title: string;
   subtitle?: string;
+  /** Сколько строк показать до «…»; 0 — весь текст (подсказки и инструкции нельзя обрезать). */
+  titleLines?: number;
+  subtitleLines?: number;
   right?: ReactNode;
   badges?: ReactNode;
   onPress?: () => void;
@@ -179,14 +189,14 @@ export function ListRow({ title, subtitle, right, badges, onPress, accessibility
 }) {
   const { colors, spacing } = useTheme();
   const body = (
-    <View style={[styles.rowWrap, { paddingVertical: spacing.md, paddingHorizontal: spacing.lg, minHeight: 56 }]}>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Txt variant="bodyMedium" numberOfLines={2}>{title}</Txt>
-        {subtitle ? <Txt variant="subhead" tone="tertiary" numberOfLines={1}>{subtitle}</Txt> : null}
+    <View style={[styles.rowWrap, { paddingVertical: spacing.md, paddingHorizontal: spacing.lg, minHeight: sizes.listRow }]}>
+      <View style={{ flex: 1, gap: spacing.xs }}>
+        <Txt variant="bodyMedium" numberOfLines={titleLines || undefined}>{title}</Txt>
+        {subtitle ? <Txt variant="subhead" tone="tertiary" numberOfLines={subtitleLines || undefined}>{subtitle}</Txt> : null}
         {badges}
       </View>
-      {right}
-      {onPress ? <ChevronRight size={16} color={colors.textTertiary} /> : null}
+      {right ? <View style={{ flexShrink: 0, maxWidth: '55%' }}>{right}</View> : null}
+      {onPress ? <ChevronRight size={iconSize.sm} color={colors.textTertiary} /> : null}
     </View>
   );
   return (
@@ -221,7 +231,7 @@ export function Stepper({ step, total }: { step: number; total: number }) {
       {Array.from({ length: total }).map((_, i) => (
         <View
           key={i}
-          style={{ flex: 1, height: 4, borderRadius: radii.full, backgroundColor: i < step ? colors.primary : colors.surfaceAlt }}
+          style={{ flex: 1, height: sizes.progress, borderRadius: radii.full, backgroundColor: i < step ? colors.primary : colors.surfaceAlt }}
         />
       ))}
     </View>
@@ -230,11 +240,11 @@ export function Stepper({ step, total }: { step: number; total: number }) {
 
 export function SuccessMark() {
   const { colors } = useTheme();
-  return <CircleCheck size={32} color={colors.success} />;
+  return <CircleCheck size={iconSize.xl} color={colors.success} />;
 }
 
 const styles = StyleSheet.create({
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rowWrap: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowWrap: { flexDirection: 'row', alignItems: 'center', gap: sp.md },
 });

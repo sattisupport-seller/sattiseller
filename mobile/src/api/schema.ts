@@ -2103,6 +2103,11 @@ export interface components {
             /** Effective From */
             effective_from?: string | null;
             /**
+             * Marketing
+             * @default 0
+             */
+            marketing: string;
+            /**
              * Other
              * @default 0
              */
@@ -2129,6 +2134,11 @@ export interface components {
             id: string;
             /** Landed Unit Minor */
             landed_unit_minor: number;
+            /**
+             * Marketing Minor
+             * @default 0
+             */
+            marketing_minor: number;
             /** Other Minor */
             other_minor: number;
             /** Packaging Minor */
@@ -2156,6 +2166,11 @@ export interface components {
             delivery_to_warehouse_minor: number;
             /** Effective From */
             effective_from: string | null;
+            /**
+             * Marketing Minor
+             * @default 0
+             */
+            marketing_minor: number;
             /** Other Minor */
             other_minor: number;
             /** Packaging Minor */
@@ -2189,6 +2204,11 @@ export interface components {
         };
         /** EconomicsOut */
         EconomicsOut: {
+            /**
+             * Ads Minor
+             * @default 0
+             */
+            ads_minor: number;
             /** Avg Price Minor */
             avg_price_minor: number;
             /** Commission Bp */
@@ -2199,6 +2219,11 @@ export interface components {
             delivery_minor: number;
             /** Landed Minor */
             landed_minor: number;
+            /**
+             * Marketing Minor
+             * @default 0
+             */
+            marketing_minor: number;
             /**
              * Other Cost Minor
              * @default 0
@@ -2255,6 +2280,8 @@ export interface components {
              * Format: date
              */
             period_start: string;
+            /** Product Id */
+            product_id?: string | null;
         };
         /** ExpenseOut */
         ExpenseOut: {
@@ -2270,6 +2297,10 @@ export interface components {
             period_end: string;
             /** Period Start */
             period_start: string;
+            /** Product Id */
+            product_id?: string | null;
+            /** Product Name */
+            product_name?: string | null;
         };
         /** ExpensesOut */
         ExpensesOut: {
@@ -2529,6 +2560,8 @@ export interface components {
             commission_source: string;
             /** Cost Source */
             cost_source: string;
+            /** Delivery Minor */
+            delivery_minor?: number | null;
             /** Gross Minor */
             gross_minor: number;
             /** Landed Minor */
@@ -2622,6 +2655,23 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /**
+         * PriceGuardOut
+         * @description Этап 2: то же, что «Обзор» (/money) за 30 дней, для одного товара.
+         */
+        PriceGuardOut: {
+            /** Avg Price Minor */
+            avg_price_minor?: number | null;
+            /** Min Price Minor */
+            min_price_minor?: number | null;
+            period: components["schemas"]["PeriodOut"];
+            stock?: components["schemas"]["ProductStockOut"] | null;
+            threshold_hint?: components["schemas"]["ThresholdHintOut"] | null;
+            /** Vat Payer */
+            vat_payer: boolean;
+            /** Worst Rate Bp */
+            worst_rate_bp?: number | null;
+        };
         /** ProductDetailOut */
         ProductDetailOut: {
             /** Commission Note */
@@ -2635,6 +2685,7 @@ export interface components {
             data_complete: boolean;
             economics: components["schemas"]["EconomicsOut"] | null;
             period: components["schemas"]["PeriodOut"];
+            price_guard?: components["schemas"]["PriceGuardOut"] | null;
             product: components["schemas"]["ProductRowOut"];
             /** Returns */
             returns: components["schemas"]["ProductReturnOut"][];
@@ -2672,6 +2723,30 @@ export interface components {
             sku: string;
             /** Sold Qty */
             sold_qty: number;
+        };
+        /** ProductStockOut */
+        ProductStockOut: {
+            /**
+             * Buffer
+             * @default 0
+             */
+            buffer: number;
+            /** Current */
+            current: number;
+            /**
+             * Delisted
+             * @default false
+             */
+            delisted: boolean;
+            /**
+             * Example
+             * @default false
+             */
+            example: boolean;
+            /** For Sale */
+            for_sale: number;
+            /** Level */
+            level?: string | null;
         };
         /** ProductsPageOut */
         ProductsPageOut: {
@@ -2928,6 +3003,15 @@ export interface components {
         TermsIn: {
             /** Accepted */
             accepted: boolean;
+        };
+        /** ThresholdHintOut */
+        ThresholdHintOut: {
+            /** Gain Per Order Minor */
+            gain_per_order_minor: number;
+            /** Suggested Price Minor */
+            suggested_price_minor: number;
+            /** Threshold Tenge */
+            threshold_tenge: number;
         };
         /** ValidationError */
         ValidationError: {

@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Surfaces';
 import { Txt } from '@/components/ui/Text';
-import { ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
+import { ErrorState, Skeleton, useToast, contentColumn } from '@/components/ui/Overlays';
 import { trackEvent } from '@/lib/analytics';
 import {
   PurchaseCancelled, PurchasesUnavailable, buySubscription, deviceTrust, openManageSubscriptions,
@@ -20,6 +20,7 @@ import {
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
+import { layout, radii, iconSize, sizes } from '@/theme/tokens';
 
 // Экран подписки (ТЗ 2.1, 8.4; MASTER_PLAN 3.1, К-21): цена, период, автопродление, условия и политика,
 // «Восстановить покупки», управление подпиской. Доступ выдаёт сервер после проверки покупки у магазина.
@@ -61,7 +62,7 @@ export default function PaywallScreen() {
   }, [storeReady, shopId, loadOffer]);
 
   if (sub.isLoading) {
-    return <View style={{ padding: spacing.lg, gap: spacing.md }}><Skeleton height={120} radius={16} /></View>;
+    return <View style={{ padding: spacing.lg, gap: spacing.md }}><Skeleton height={sizes.skeletonCard} radius={radii.lg} /></View>;
   }
   if (sub.isError || !sub.data) {
     return <ErrorState title={t('common.errorTitle')} body={t('subscription.loadFailed')} onRetry={() => sub.refetch()} />;
@@ -131,13 +132,13 @@ export default function PaywallScreen() {
   const privacy = config.data?.privacy_url;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.lg }} style={{ backgroundColor: colors.bg }}>
       <Txt variant="title1">{t('subscription.paywallTitle')}</Txt>
 
       <View style={{ gap: spacing.sm }}>
         {benefits.map((b) => (
           <View key={b} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}>
-            <CircleCheck size={20} color={colors.success} />
+            <CircleCheck size={iconSize.md} color={colors.success} />
             <Txt variant="body" style={{ flex: 1 }}>{b}</Txt>
           </View>
         ))}

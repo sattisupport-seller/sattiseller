@@ -141,6 +141,7 @@ export type CostInput = {
   delivery_to_warehouse: string;
   packaging: string;
   other: string;
+  marketing?: string;  // К-38: маркетинг на единицу
   apply_to_history: boolean | null;
   effective_from: string | null;
   stock_qty?: number | null;  // К-24: остаток на сейчас — вместе с себестоимостью
@@ -266,7 +267,8 @@ export function useExpenses(shopId: string | null) {
 export function useSaveExpense(shopId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { kind: 'ads' | 'other'; amount?: string; percent?: string; period_start: string; period_end: string }) =>
+    mutationFn: (body: { kind: 'ads' | 'other'; amount?: string; percent?: string; period_start: string; period_end: string;
+      product_id?: string | null }) =>
       request<{ id: string }>(`/shops/${shopId}/expenses`, { method: 'POST', body }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['expenses', shopId] });
@@ -577,6 +579,7 @@ export function useStockMutations(shopId: string | null) {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['stock', shopId] });
     qc.invalidateQueries({ queryKey: ['stock-alerts', shopId] });
+    qc.invalidateQueries({ queryKey: ['product', shopId] });  // этап 2: остаток и буфер видны и в карточке товара
   };
   const receipt = useMutation({
     mutationFn: (v: { productId: string; qty: number }) =>

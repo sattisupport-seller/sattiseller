@@ -13,6 +13,8 @@ import { formatMoney } from '@/lib/format';
 import { useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/useTheme';
 import { filePart } from '@/api/upload';
+import { contentColumn } from '@/components/ui/Overlays';
+import { layout } from '@/theme/tokens';
 
 // К-33 Б1: сверка с Kaspi — выгрузка Kaspi Pay «Продажи» (Excel) против расчёта Satti по каждому заказу.
 export default function KaspiPayScreen() {
@@ -43,7 +45,7 @@ export default function KaspiPayScreen() {
   const fieldName = (f: string) => t(`kaspiPay.field_${f}` as never);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 48 }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: t('kaspiPay.title') }} />
       <Txt variant="footnote" tone="secondary">{t('kaspiPay.hint')}</Txt>
       <Button title={t('kaspiPay.pick')} onPress={pick} loading={upload.isPending} fullWidth />

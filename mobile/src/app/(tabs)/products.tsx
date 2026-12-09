@@ -11,13 +11,14 @@ import { IconButton } from '@/components/ui/IconButton';
 import { SearchField, Segmented } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Badge, Card, Chip, CoverageBar, GroupCard, ListRow, type Tone } from '@/components/ui/Surfaces';
-import { EmptyState, ErrorState, Skeleton, useToast } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, useToast, contentColumn } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { downloadAndShare } from '@/lib/download';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatCount, formatMoney, formatPercentBp } from '@/lib/format';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { layout, radii, iconSize, spacing as sp, sizes } from '@/theme/tokens';
 
 type Preset = '7d' | '30d' | '90d';
 type Sort = 'profit_desc' | 'profit_asc' | 'sales' | 'margin' | 'name';
@@ -57,7 +58,7 @@ export default function ProductsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm }}
+        contentContainerStyle={{ ...contentColumn, paddingBottom: layout.screenBottom }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={products.isRefetching} onRefresh={() => { void products.refetch(); }} tintColor={colors.primary} />}
       >
@@ -76,10 +77,10 @@ export default function ProductsScreen() {
                   ).catch(() => toast.show(t('common.unknownError')));
                 }}
               >
-                <FileSpreadsheet size={22} color={colors.textSecondary} />
+                <FileSpreadsheet size={iconSize.lg} color={colors.textSecondary} />
               </IconButton>
               <IconButton label={t('products.upload')} onPress={() => router.push('/import')}>
-                <FileUp size={22} color={colors.textSecondary} />
+                <FileUp size={iconSize.lg} color={colors.textSecondary} />
               </IconButton>
             </View>
           }
@@ -89,15 +90,15 @@ export default function ProductsScreen() {
 
         {coverage && noCostCount > 0 ? (
           <Card style={{ marginTop: spacing.md, gap: spacing.sm }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Txt variant="headline">{t('products.coverageTitle', { done: coverage.complete, total: coverage.total })}</Txt>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
+              <Txt variant="headline" style={{ flex: 1 }}>{t('products.coverageTitle', { done: coverage.complete, total: coverage.total })}</Txt>
               <Txt variant="headline" tone={coverageBp >= 9500 ? 'success' : 'warning'}>{formatPercentBp(coverageBp)}</Txt>
             </View>
             <CoverageBar bp={coverageBp} />
             <Txt variant="footnote" tone="secondary">{t('products.coverageNote', { count: noCostCount })}</Txt>
-            <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs }}>
               <Button title={t('products.fill')} size="S" onPress={() => router.push('/quick-cost')} />
-              <Button title={t('products.upload')} size="S" variant="outline" icon={<FileUp size={16} color={colors.textPrimary} />} onPress={() => router.push('/import')} />
+              <Button title={t('products.upload')} size="S" variant="outline" icon={<FileUp size={iconSize.sm} color={colors.textPrimary} />} onPress={() => router.push('/import')} />
             </View>
           </Card>
         ) : null}
@@ -115,14 +116,16 @@ export default function ProductsScreen() {
           />
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: spacing.md }}>
+        {/* Ряд фильтров до краёв экрана: последний чип не обрезается полем 16 */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: spacing.md, marginHorizontal: -layout.screenX }}
+          contentContainerStyle={{ paddingHorizontal: layout.screenX }}>
           {FILTERS.map((f) => (
             <Chip key={f.label} label={t(`products.${f.label}`)} selected={filter === f.key} onPress={() => setFilter(f.key)} />
           ))}
         </ScrollView>
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.sm }}>
-          <Txt variant="footnoteStrong" tone="secondary">{t('products.sortBy', { period: t(`overview.period${preset.replace('d', '')}` as never) })}</Txt>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md, marginTop: spacing.lg, marginBottom: spacing.sm }}>
+          <Txt variant="footnoteStrong" tone="secondary" style={{ flex: 1 }}>{t('products.sortBy', { period: t(`overview.period${preset.replace('d', '')}` as never) })}</Txt>
           <Txt variant="buttonS" tone="primaryText" onPress={() => setSort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length])}>
             {t(`products.sort.${sort}`)}
           </Txt>
@@ -130,7 +133,7 @@ export default function ProductsScreen() {
 
         {products.isLoading ? (
           <View style={{ gap: spacing.md }}>
-            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} height={64} radius={16} />)}
+            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} height={sizes.skeletonRow} radius={radii.lg} />)}
           </View>
         ) : null}
         {products.isError && rows.length === 0 ? (
@@ -186,7 +189,7 @@ function BadgeRow({ badges }: { badges: ProductRow['badges'] }) {
     no_sales: { label: t('products.badgeNoSales'), tone: 'neutral' },
   };
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.sm }}>
       {badges.map((b) => (
         <Badge key={b} label={map[b].label} tone={map[b].tone} />
       ))}
