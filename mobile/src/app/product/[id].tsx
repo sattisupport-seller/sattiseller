@@ -15,6 +15,7 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatDayLabel, formatMoney, formatMoneyShort, formatPercentBp, formatPeriodRange, todayAlmaty, formatCount } from '@/lib/format';
 import { layout, iconSize, spacing as sp, sizes } from '@/theme/tokens';
+import { priceGuardView } from '@/lib/calc';
 
 type Period = '7d' | '30d' | '90d';
 
@@ -48,6 +49,8 @@ export default function ProductScreen() {
   const returnsCount = data.returns.reduce((s, r) => s + r.qty, 0);
   const hasCost = !!data.current_cost;
   const dailyLabels = data.daily_units.map((d) => formatDayLabel(d.day, today, locale));
+  // этап 2: те же минимальная цена / порог / НДС / склад, что на «Обзоре» (сервер: insights._price_guard)
+  const guard = priceGuardView(data.price_guard);
 
   return (
     <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
@@ -111,6 +114,44 @@ export default function ProductScreen() {
             ) : null}
             <View style={{ height: sizes.hairline, backgroundColor: colors.divider }} />
             <Line label={t('productDetail.profitPerSale')} value={formatMoney(data.economics.profit_per_unit_minor, 'auto')} strong />
+          </Card>
+        </Section>
+      ) : null}
+
+      {guard ? (
+        <Section title={t('productDetail.guardTitle')} action={t('productDetail.guardToStock')} onAction={() => router.push('/stock')}>
+          <Card style={{ gap: spacing.sm }}>
+            <Txt variant="footnote" tone="secondary">{guard.vatPayer ? t('productDetail.guardVatOn') : t('productDetail.guardVatOff')}</Txt>
+            <Button title={t('productDetail.guardVatChange')} size="S" variant="text" onPress={() => router.push('/settings/tax')} />
+            {guard.minPriceMinor !== null ? (
+              <>
+                <Line label={t('productDetail.guardMinPrice')} value={formatMoney(guard.minPriceMinor)} strong />
+                <Txt variant="footnote" tone="tertiary">
+                  {t('productDetail.guardMinPriceNote', { pct: formatPercentBp(data.price_guard?.worst_rate_bp ?? 0) })}
+                </Txt>
+                {guard.belowMin ? <Txt variant="subhead" tone="danger">{t('productDetail.guardBelowMin')}</Txt> : null}
+              </>
+            ) : (
+              <Txt variant="subhead" tone="secondary">{t('productDetail.guardMinPriceNone')}</Txt>
+            )}
+            {guard.hint ? (
+              <Txt variant="subhead" tone="warning">
+                {t('productDetail.guardThreshold', { threshold: formatMoney(guard.hint.threshold_tenge * 100),
+                  suggested: formatMoney(guard.hint.suggested_price_minor), gain: formatMoney(guard.hint.gain_per_order_minor) })}
+              </Txt>
+            ) : null}
+            <View style={{ height: sizes.hairline, backgroundColor: colors.divider }} />
+            {guard.stock ? (
+              <>
+                <Line label={t('productDetail.guardStock')} value={formatCount(guard.stock.current, 'units', locale)} />
+                <Line label={t('productDetail.guardBuffer')} value={formatCount(guard.stock.buffer, 'units', locale)} />
+                <Line label={t('productDetail.guardForSale')} value={formatCount(guard.stock.forSale, 'units', locale)} />
+                {guard.stock.alert === 'out' ? <Txt variant="subhead" tone="danger">{t('productDetail.guardStockOut')}</Txt> : null}
+                {guard.stock.alert === 'low' ? <Txt variant="subhead" tone="warning">{t('productDetail.guardStockLow')}</Txt> : null}
+              </>
+            ) : (
+              <Txt variant="subhead" tone="secondary">{t('productDetail.guardStockNone')}</Txt>
+            )}
           </Card>
         </Section>
       ) : null}

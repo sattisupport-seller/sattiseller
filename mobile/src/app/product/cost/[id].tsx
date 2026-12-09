@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/Surfaces';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
-import { minorToInput, previewProfitPerSale, unitCostsFromInputs } from '@/lib/calc';
+import { minorToInput, previewProfitPerSale, priceGuardView, unitCostsFromInputs } from '@/lib/calc';
 import { formatMoney, formatPercentBp, isMoneyInput } from '@/lib/format';
 import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
@@ -77,6 +77,8 @@ export default function CostScreen() {
   // К-38: «Прибыль с продажи» пересчитывается при вводе — цена и вычеты Kaspi из экономики, затраты из полей
   const unitCosts = unitCostsFromInputs([purchase, delivery, packaging, other, marketing]);
   const livePreview = econ ? previewProfitPerSale(econ, unitCosts) : null;
+  // этап 2: минимальная цена и режим НДС — те же, что в карточке товара и на «Обзоре»
+  const guard = priceGuardView(product.data?.price_guard);
 
   const valid = (v: string) => v === '' || isMoneyInput(v);
   const submit = async () => {
@@ -142,6 +144,11 @@ export default function CostScreen() {
             <View style={{ height: sizes.hairline, backgroundColor: colors.divider }} />
             <Line label={t('productDetail.profitPerSale')} value={formatMoney(livePreview, 'auto')} strong />
             <Txt variant="footnote" tone="tertiary">{t('cost.fromKaspi')}</Txt>
+            {livePreview < 0 ? <Txt variant="subhead" tone="danger">{t('cost.belowMinPreview')}</Txt> : null}
+            {guard ? <Txt variant="footnote" tone="secondary">{guard.vatPayer ? t('cost.vatOn') : t('cost.vatOff')}</Txt> : null}
+            {guard?.minPriceMinor != null ? (
+              <Txt variant="footnote" tone="secondary" testID="cost-min-price">{t('cost.minPriceSaved', { min: formatMoney(guard.minPriceMinor) })}</Txt>
+            ) : null}
           </Card>
         ) : null}
         {needsStock ? (

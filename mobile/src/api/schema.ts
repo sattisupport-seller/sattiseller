@@ -2655,6 +2655,23 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /**
+         * PriceGuardOut
+         * @description Этап 2: то же, что «Обзор» (/money) за 30 дней, для одного товара.
+         */
+        PriceGuardOut: {
+            /** Avg Price Minor */
+            avg_price_minor?: number | null;
+            /** Min Price Minor */
+            min_price_minor?: number | null;
+            period: components["schemas"]["PeriodOut"];
+            stock?: components["schemas"]["ProductStockOut"] | null;
+            threshold_hint?: components["schemas"]["ThresholdHintOut"] | null;
+            /** Vat Payer */
+            vat_payer: boolean;
+            /** Worst Rate Bp */
+            worst_rate_bp?: number | null;
+        };
         /** ProductDetailOut */
         ProductDetailOut: {
             /** Commission Note */
@@ -2668,6 +2685,7 @@ export interface components {
             data_complete: boolean;
             economics: components["schemas"]["EconomicsOut"] | null;
             period: components["schemas"]["PeriodOut"];
+            price_guard?: components["schemas"]["PriceGuardOut"] | null;
             product: components["schemas"]["ProductRowOut"];
             /** Returns */
             returns: components["schemas"]["ProductReturnOut"][];
@@ -2705,6 +2723,30 @@ export interface components {
             sku: string;
             /** Sold Qty */
             sold_qty: number;
+        };
+        /** ProductStockOut */
+        ProductStockOut: {
+            /**
+             * Buffer
+             * @default 0
+             */
+            buffer: number;
+            /** Current */
+            current: number;
+            /**
+             * Delisted
+             * @default false
+             */
+            delisted: boolean;
+            /**
+             * Example
+             * @default false
+             */
+            example: boolean;
+            /** For Sale */
+            for_sale: number;
+            /** Level */
+            level?: string | null;
         };
         /** ProductsPageOut */
         ProductsPageOut: {
@@ -2961,6 +3003,15 @@ export interface components {
         TermsIn: {
             /** Accepted */
             accepted: boolean;
+        };
+        /** ThresholdHintOut */
+        ThresholdHintOut: {
+            /** Gain Per Order Minor */
+            gain_per_order_minor: number;
+            /** Suggested Price Minor */
+            suggested_price_minor: number;
+            /** Threshold Tenge */
+            threshold_tenge: number;
         };
         /** ValidationError */
         ValidationError: {

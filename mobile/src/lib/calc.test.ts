@@ -77,3 +77,36 @@ describe('lib/calc — предпросмотр прибыли с продажи
     expect(minorToInput(500_000)).toBe('5000');
   });
 });
+
+describe('этап 2: priceGuardView', () => {
+  const { priceGuardView, stockAlert } = require('./calc');
+  const g = { vat_payer: true, avg_price_minor: 500000, min_price_minor: 410000, worst_rate_bp: 1300,
+    threshold_hint: null, stock: { current: 9, for_sale: 9, level: 't10' } };
+
+  test('нет данных — нет блока', () => {
+    expect(priceGuardView(null)).toBeNull();
+    expect(priceGuardView(undefined)).toBeNull();
+  });
+  test('НДС и минимальная цена — как пришли с сервера', () => {
+    const v = priceGuardView(g);
+    expect(v.vatPayer).toBe(true);
+    expect(v.minPriceMinor).toBe(410000);
+    expect(v.belowMin).toBe(false);
+  });
+  test('цена ниже минимальной — убыток; ровно минимальная — не убыток', () => {
+    expect(priceGuardView(g, 409999).belowMin).toBe(true);
+    expect(priceGuardView(g, 410000).belowMin).toBe(false);
+    expect(priceGuardView({ ...g, min_price_minor: null }, 1).belowMin).toBe(false);
+  });
+  test('буфер по умолчанию 0', () => {
+    expect(priceGuardView(g).stock).toEqual({ current: 9, buffer: 0, forSale: 9, alert: 'low', delisted: false });
+  });
+  test('уровни склада 10/5/3 и 0 от сервера', () => {
+    expect(stockAlert('t10')).toBe('low');
+    expect(stockAlert('t5')).toBe('low');
+    expect(stockAlert('t3')).toBe('low');
+    expect(stockAlert('out')).toBe('out');
+    expect(stockAlert(null)).toBeNull();
+    expect(stockAlert(undefined)).toBeNull();
+  });
+});

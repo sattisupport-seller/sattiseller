@@ -982,6 +982,9 @@ def get_product(shop_id: str, product_id: str, period: str = Query("30d"),
     has_rate = db.scalar(select(CommissionPreset.id).where(
         CommissionPreset.shop_id == shop.id, CommissionPreset.category == product.category).limit(1)) is not None
     out["commission_note"] = None if has_rate else "уточнить комиссию: для категории «" + product.category + "» нет ставки"
+    # этап 2: минимальная цена, подсказка о пороге, НДС и склад — та же функция, что у «Обзора» (/money)
+    from .insights import product_price_guard
+    out["price_guard"] = product_price_guard(db, data, facts, product.id, _now())
     return out
 
 
