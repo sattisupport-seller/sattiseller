@@ -35,3 +35,12 @@ server/tests/ai_eval_live_runs/
 release-checks/
 *.db-wal
 *.db-shm
+
+# QA_AUDIT: живые файлы сторожа (снимок состояния — QA_AUDIT/STATE.snapshot.json)
+QA_AUDIT/STATE.json
+QA_AUDIT/watchdog.log
+QA_AUDIT/watchdog_state.json
+QA_AUDIT/worker-logs/
+QA_AUDIT/PAUSE
+QA_AUDIT/.watchdog.lock
+QA_AUDIT/*.tmp
