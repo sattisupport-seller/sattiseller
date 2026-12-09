@@ -33,7 +33,7 @@
   "next_actions": [
     "check no other claude CLI; git status; compare with SESSION_STATE.md",
     "stop leftover QA agent processes (uvicorn :8020/:8010, expo web :8091, perf_qa bench, playwright chrome)",
-    "full pytest on HEAD (regression for f912aed) -> QA_AUDIT/evidence",
+    "DONE: full pytest green 1422 passed / 0 failed",
     "finish PERFORMANCE and MOBILE_UI audits from existing scripts; commit",
     "fix open bugs by priority, one commit each, regression after each",
     "BUGS.md",
