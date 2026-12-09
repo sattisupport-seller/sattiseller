@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { moneyProblem, moneyProblemKey, rangeProblem } from '@/lib/validation';
+import { maskDateInput, moneyProblem, moneyProblemKey, rangeProblem } from '@/lib/validation';
 
 import { useDeleteExpense, useExpenses, useProducts, useSaveExpense } from '@/api/hooks';
 import { FormError, useSendError } from '@/components/FormError';
@@ -148,8 +148,8 @@ export default function ExpensesScreen() {
           ) : null}
           {/* Даты рядом, а на узком экране / крупном шрифте — друг под другом (дата не обрезается слева) */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodFrom')} value={from} onChangeText={(v) => { setFrom(v); setDateError(null); }} keyboardType="numbers-and-punctuation" /></View>
-            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodTo')} value={to} onChangeText={(v) => { setTo(v); setDateError(null); }} keyboardType="numbers-and-punctuation" /></View>
+            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodFrom')} value={from} onChangeText={(v) => { setFrom(maskDateInput(v)); setDateError(null); }} keyboardType="number-pad" maxLength={10} /></View>
+            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodTo')} value={to} onChangeText={(v) => { setTo(maskDateInput(v)); setDateError(null); }} keyboardType="number-pad" maxLength={10} /></View>
           </View>
           {dateError ? <Txt variant="footnote" tone="danger" accessibilityRole="alert">{dateError}</Txt> : null}
           <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry && !save.isPending ? () => { void submit(); } : null} />

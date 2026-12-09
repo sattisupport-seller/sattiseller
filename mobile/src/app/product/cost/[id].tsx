@@ -15,7 +15,7 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { minorToInput, previewProfitPerSale, priceGuardView, unitCostsFromInputs } from '@/lib/calc';
 import { formatMoney, formatPercentBp, todayAlmaty } from '@/lib/format';
-import { dateProblem, moneyProblem, moneyProblemKey } from '@/lib/validation';
+import { dateProblem, maskDateInput, moneyProblem, moneyProblemKey } from '@/lib/validation';
 import { ABOVE_PRICE_FACTOR, isFutureDate, purchaseWarning } from '@/lib/softWarnings';
 import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
@@ -218,7 +218,7 @@ export default function CostScreen() {
               </Pressable>
             ))}
           {mode === 'date' ? (
-            <TextField value={date} onChangeText={(v) => { setDate(v); clearError(); }} placeholder="2026-11-19" keyboardType="numbers-and-punctuation" error={fieldError('date')} />
+            <TextField value={date} onChangeText={(v) => { setDate(maskDateInput(v)); clearError(); }} placeholder="2026-11-19" keyboardType="number-pad" maxLength={10} error={fieldError('date')} />
           ) : null}
           {futureDate && !fieldError('date') ? <SoftWarning text={t('softWarn.futureDate', { date })} testID="cost-future-warning" /> : null}
         </View>

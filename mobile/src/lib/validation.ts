@@ -18,12 +18,20 @@ export type DateProblem = 'format' | 'order';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
+/** ГГГГ-ММ-ДД и такая дата есть в календаре (не 2026-13-40). */
+function isRealDate(text: string): boolean {
+  if (!ISO.test(text)) return false;
+  const [y, m, d] = text.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 export function dateProblem(text: string): 'format' | null {
-  return ISO.test(text) ? null : 'format';
+  return isRealDate(text) ? null : 'format';
 }
 
 export function rangeProblem(from: string, to: string): DateProblem | null {
-  if (!ISO.test(from) || !ISO.test(to)) return 'format';
+  if (!isRealDate(from) || !isRealDate(to)) return 'format';
   if (from > to) return 'order';
   return null;
 }
@@ -31,4 +39,15 @@ export function rangeProblem(from: string, to: string): DateProblem | null {
 /** Ключ i18n для проблемы с суммой: validation.money_<problem>. */
 export function moneyProblemKey(p: MoneyProblem): `validation.money_${MoneyProblem}` {
   return `validation.money_${p}`;
+}
+
+/**
+ * Б-7: поле даты с цифровой клавиатурой (на Android «numbers-and-punctuation» открывает буквенную).
+ * Оставляем только цифры (до 8) и сами ставим дефисы: 20261119 → 2026-11-19. Вставка «2026-11-19» тоже работает.
+ */
+export function maskDateInput(text: string): string {
+  const d = text.replace(/\D/g, '').slice(0, 8);
+  if (d.length <= 4) return d;
+  if (d.length <= 6) return `${d.slice(0, 4)}-${d.slice(4)}`;
+  return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
 }
