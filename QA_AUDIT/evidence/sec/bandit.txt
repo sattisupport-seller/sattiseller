@@ -1,0 +1,12 @@
+[manager]	WARNING	Test in comment: RFC is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: 6750 is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: bearer is not a test name or id, ignoring
+[tester]	WARNING	nosec encountered (B105), but no failed test on file app\auth.py:59
+[tester]	WARNING	nosec encountered (B105), but no failed test on file app\auth.py:60
+[tester]	WARNING	nosec encountered (B105), but no failed test on file app\auth.py:62
+[tester]	WARNING	nosec encountered (B105), but no failed test on file app\auth.py:61
+[manager]	WARNING	Test in comment: seed is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: https is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: Apple is not a test name or id, ignoring
+[manager]	WARNING	Test in comment: Google is not a test name or id, ignoring
+exit=0

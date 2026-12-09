@@ -59,7 +59,12 @@ def main() -> None:
             sys.exit(f"unknown phase {pid}")
         st["current_phase"] = pid
     elif cmd == "add":
-        st.setdefault(rest[0], []).append(json.loads(rest[1]))
+        if rest[1].lstrip().startswith("{"):
+            item = json.loads(rest[1])
+        else:  # key=value pairs (PowerShell 5.1 strips quotes from JSON args)
+            item = dict(a.split("=", 1) for a in rest[1:])
+        item.setdefault("at", now())
+        st.setdefault(rest[0], []).append(item)
     elif cmd == "set":
         st[rest[0]] = json.loads(rest[1])
     elif cmd == "git":

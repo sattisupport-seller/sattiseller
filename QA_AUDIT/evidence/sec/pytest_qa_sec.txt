@@ -1,0 +1,7 @@
+XFAIL tests/test_qa_sec_authn.py::test_refresh_reuse_kills_whole_session_family - QA-SEC-3: повтор уже использованного refresh-токена (признак кражи) не гасит новую пару токенов, выданную при ротации
+XFAIL tests/test_qa_sec_authn.py::test_blocked_user_cannot_obtain_new_session - QA-SEC-4: заблокированный администратором пользователь продолжает входить и получает новые токены (блокировка проверяется только на уровне магазина)
+XFAIL tests/test_qa_sec_authn.py::test_apple_id_token_cannot_be_replayed - QA-SEC-2: nonce необязателен и не выдаётся сервером — один и тот же id_token можно предъявить повторно и получить новую сессию (replay)
+XFAIL tests/test_qa_sec_web.py::test_compose_proxy_setting_distinguishes_clients - QA-SEC-1: deploy/docker-compose.yml задаёт SATTI_TRUSTED_PROXIES=caddy (имя), а client_ip сравнивает с IP-адресом соединения — заголовок не учитывается, все клиенты получают адрес Caddy, лимиты по адресу становятся общими на весь сервис
+XFAIL tests/test_qa_sec_web.py::test_client_error_report_masks_bearer_tokens - QA-SEC-6: маскировка в отчётах об ошибках не скрывает токены: Bearer-токен из текста исключения клиента сохраняется в app_errors
+XFAIL tests/test_qa_sec_web.py::test_patch_shop_rejects_bad_timezone - QA-SEC-5: PATCH /shops/{id} не проверяет часовой пояс (POST проверяет) — после сохранения «../../etc/passwd» отчёты магазина падают с 500
+70 passed, 6 xfailed in 19.23s

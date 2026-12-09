@@ -1,0 +1,4 @@
+[90m3:08AM[0m [32mINF[0m 361 commits scanned.
+[90m3:08AM[0m [32mINF[0m scan completed in 5.31s
+[90m3:08AM[0m [32mINF[0m no leaks found
+exit=0
