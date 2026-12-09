@@ -242,6 +242,9 @@ class KaspiClient:
             total_n = None
         data = body.get("data", [])
         self._observe(data)
+        # QA-API-1: сколько записей прислал Kaspi на странице — до разбора. Конец страниц определяем по нему:
+        # пропущенная (непонятная) запись не должна обрывать постраничную загрузку.
+        self.last_page_raw = len(data) if isinstance(data, list) else 0
         return self._parse_each(data, parse_order, "order"), total_n
 
     # К-37 п.4: какие поля и статусы реально присылает Kaspi — в журнал раз за синхронизацию (client живёт одну

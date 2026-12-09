@@ -162,8 +162,6 @@ def test_kaspi_vat_payer_installment_full_return_is_zero(client, env, monkeypatc
     assert kpi["profit_minor"] == 0, kpi
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-12: один товар двумя позициями заказа с разной ценой — "
-                                       "_reconcile берёт цену последней позиции на всё количество (выручка неверна)")
 def test_kaspi_same_product_two_prices_keeps_revenue(client, env, monkeypatch):  # noqa: F811
     headers, shop_id = _kaspi_shop(client, monkeypatch, "fin-d@example.com")
     created = datetime.now(timezone.utc) - timedelta(days=4)

@@ -5,7 +5,9 @@
 Окно — фиксированное, начинается с первого попадания после истечения предыдущего.
 """
 
+import ipaddress
 import os
+import socket
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
@@ -148,9 +150,49 @@ def reset() -> None:
         db.close()
 
 
+_RESOLVE_TTL_S = 60.0
+_resolved: dict[str, tuple[float, frozenset[str]]] = {}
+
+
+def _resolve_host(name: str) -> frozenset[str]:
+    """Адреса имени хоста (кэш 60 с). QA-SEC-1: в docker-compose прокси задан именем сервиса (caddy)."""
+    now = time.monotonic()
+    hit = _resolved.get(name)
+    if hit and now - hit[0] < _RESOLVE_TTL_S:
+        return hit[1]
+    try:
+        addrs = frozenset(str(ai[4][0]) for ai in socket.getaddrinfo(name, None))
+    except OSError:
+        addrs = frozenset()
+    _resolved[name] = (now, addrs)
+    return addrs
+
+
 def _trusted_proxies() -> frozenset[str]:
     raw = os.environ.get("SATTI_TRUSTED_PROXIES", "")
     return frozenset(p.strip() for p in raw.split(",") if p.strip())
+
+
+def _is_trusted(addr: str, trusted: frozenset[str]) -> bool:
+    """Адрес — доверенный прокси: точное совпадение, подсеть (10.0.0.0/8) или имя хоста (caddy)."""
+    if not trusted:
+        return False
+    if addr in trusted:
+        return True
+    try:
+        ip = ipaddress.ip_address(addr)
+    except ValueError:
+        return False
+    for entry in trusted:
+        try:
+            if ip in ipaddress.ip_network(entry, strict=False):
+                return True
+            continue
+        except ValueError:
+            pass
+        if addr in _resolve_host(entry):
+            return True
+    return False
 
 
 def client_ip(request: Request) -> str:
@@ -162,11 +204,11 @@ def client_ip(request: Request) -> str:
     """
     peer = request.client.host if request.client else "unknown"
     trusted = _trusted_proxies()
-    if peer not in trusted:
+    if not _is_trusted(peer, trusted):
         return peer
     forwarded = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
     for hop in reversed(forwarded):  # справа налево: первый адрес, который не наш прокси
-        if hop not in trusted:
+        if not _is_trusted(hop, trusted):
             return hop
     real = request.headers.get("x-real-ip", "").strip()
     return real or peer

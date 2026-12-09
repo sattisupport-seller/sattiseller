@@ -67,12 +67,16 @@ def test_left_spoofed_hop_is_ignored_behind_trusted_proxy(monkeypatch):
     assert client_ip(_req("10.0.0.2", {"X-Forwarded-For": "1.1.1.1, 203.0.113.50"})) == "203.0.113.50"
 
 
-@pytest.mark.xfail(strict=True, reason="QA-SEC-1: deploy/docker-compose.yml задаёт SATTI_TRUSTED_PROXIES=caddy (имя), "
-                                       "а client_ip сравнивает с IP-адресом соединения — заголовок не учитывается, все "
-                                       "клиенты получают адрес Caddy, лимиты по адресу становятся общими на весь сервис")
 def test_compose_proxy_setting_distinguishes_clients(monkeypatch):
     monkeypatch.setenv("SATTI_TRUSTED_PROXIES", "caddy")  # как в deploy/docker-compose.yml
     caddy_ip = "172.18.0.3"  # адрес контейнера Caddy в сети docker
+    # в сети docker имя сервиса caddy разрешается в адрес контейнера — здесь подменяем DNS
+    import socket
+    from app import ratelimit
+    ratelimit._resolved.clear()
+    real = socket.getaddrinfo
+    monkeypatch.setattr(ratelimit.socket, "getaddrinfo",
+                        lambda host, *a, **k: [(2, 1, 6, "", (caddy_ip, 0))] if host == "caddy" else real(host, *a, **k))
     a = client_ip(_req(caddy_ip, {"X-Forwarded-For": "203.0.113.1"}))
     b = client_ip(_req(caddy_ip, {"X-Forwarded-For": "198.51.100.2"}))
     assert a != b
@@ -230,3 +234,12 @@ def test_excel_export_neutralises_formulas(client):
                 assert cell.data_type != "f", (ws.title, cell.coordinate, cell.value)
                 if isinstance(cell.value, str):
                     assert not cell.value.startswith(("=", "+", "-", "@")), (ws.title, cell.value)
+
+
+def test_trusted_proxy_cidr_and_spoofing(monkeypatch):
+    """QA-SEC-1 (после исправления): подсеть в SATTI_TRUSTED_PROXIES; клиент не из прокси подделать адрес не может."""
+    monkeypatch.setenv("SATTI_TRUSTED_PROXIES", "172.18.0.0/16")
+    assert client_ip(_req("172.18.0.3", {"X-Forwarded-For": "203.0.113.1"})) == "203.0.113.1"
+    assert client_ip(_req("203.0.113.9", {"X-Forwarded-For": "1.2.3.4"})) == "203.0.113.9"
+    # цепочка: подделанный адрес слева, настоящий клиент добавлен прокси справа
+    assert client_ip(_req("172.18.0.3", {"X-Forwarded-For": "1.2.3.4, 198.51.100.7"})) == "198.51.100.7"

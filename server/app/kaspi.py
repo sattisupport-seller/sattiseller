@@ -28,6 +28,7 @@ from .config import settings
 from .kaspi_client import PAGE_SIZE, KaspiAuthError, KaspiClient, KaspiOrder, KaspiUnavailable
 from .kaspi_tariffs import DEFAULT_TIER, DELIVERY_FACT_INCLUDES_VAT, with_vat
 from .models import KaspiCatalog, KaspiConnection, Order, OrderItem, Product, Shop, _uid
+from .money import round_half_up_div
 
 log = logging.getLogger("satti.kaspi")
 
@@ -251,11 +252,16 @@ def _reconcile(db: DbSession, shop: Shop, order: Order, lines: list[tuple[str, i
         # не удаляем позиции (вместе с ними удалились бы возвраты и записался бы «cancel» в склад)
         log.warning("kaspi order %s: empty entries ignored", order.number)
         return False
-    fresh: dict[str, tuple[int, int]] = {}  # product_id -> (количество, цена)
+    # product_id -> (количество, сумма строк в тиынах). QA-API-3/QA-FIN-12: один товар может прийти несколькими
+    # позициями по разной цене — раньше количество складывалось, а цена бралась последней (выручка искажалась).
+    # Позиция у нас одна на товар (к ней привязаны возвраты), цена — средневзвешенная, выручка сохраняется.
+    fresh_sum: dict[str, tuple[int, int]] = {}
     for sku, qty, price, name, category in lines:
         product = _product_for(db, shop.id, products, sku, name or sku, category)
-        q0, _p0 = fresh.get(product.id, (0, price))
-        fresh[product.id] = (q0 + qty, price)
+        q0, t0 = fresh_sum.get(product.id, (0, 0))
+        fresh_sum[product.id] = (q0 + qty, t0 + qty * price * 100)
+    fresh: dict[str, tuple[int, int]] = {  # product_id -> (количество, цена за штуку в тиынах)
+        pid: (q, round_half_up_div(t, q) if q > 0 else 0) for pid, (q, t) in fresh_sum.items()}
     # К-17.3/К-18: доставка продавца — расход заказа. Ставим её на первую позицию (сумма по заказу верна).
     # К-30 (найдено ручной сверкой): нет deliveryCostForSeller — продавец доставку не оплачивает, это 0, а не
     # «неизвестно». Иначе прибыль большинства заказов Kaspi не считалась. Сверить на реальном магазине (KASPI_TEST.md).
@@ -285,7 +291,7 @@ def _reconcile(db: DbSession, shop: Shop, order: Order, lines: list[tuple[str, i
             continue
         if not items:
             db.add(OrderItem(id=_uid(), order_id=order.id, shop_id=shop.id, product_id=pid, qty=qty,
-                             unit_price_minor=price * 100, buyer_delivery_minor=delivery_by_pid.get(pid),
+                             unit_price_minor=price, buyer_delivery_minor=delivery_by_pid.get(pid),
                              commission_rate_bp=rate_bp))
             changed = True
             continue
@@ -295,9 +301,9 @@ def _reconcile(db: DbSession, shop: Shop, order: Order, lines: list[tuple[str, i
             changed = True
         if keep.qty > qty:  # частичная отмена: уменьшилось количество
             _log_cancel(db, shop, order, pid, keep.qty - qty, now)
-        if keep.qty != qty or keep.unit_price_minor != price * 100:
+        if keep.qty != qty or keep.unit_price_minor != price:
             keep.qty = qty
-            keep.unit_price_minor = price * 100
+            keep.unit_price_minor = price
             changed = True
         if keep.buyer_delivery_minor != delivery_by_pid.get(pid):
             keep.buyer_delivery_minor = delivery_by_pid.get(pid)
@@ -496,9 +502,13 @@ def _sync_locked(db: DbSession, conn: KaspiConnection, client: KaspiClient, now:
             page = 0
             while True:
                 orders, total = client.list_orders_page(since_ms=w_since, page=page, until_ms=w_until)
+                raw = _page_raw(client, orders)
                 if page == 0 and first_load and total is not None:
                     stage_total = (stage_total or 0) + total
                 if not orders:
+                    if raw >= PAGE_SIZE:  # QA-API-1: вся страница непонятная — читаем следующую, а не обрываем
+                        page += 1
+                        continue
                     break
                 a, u, c = _apply_page(db, shop, orders, products, now, client)
                 added += a
@@ -517,12 +527,18 @@ def _sync_locked(db: DbSession, conn: KaspiConnection, client: KaspiClient, now:
                     conn.store_hint = client.last_point_id
                 conn.last_error = None
                 db.commit()
-                if len(orders) < PAGE_SIZE:
+                if raw < PAGE_SIZE:
                     break
                 page += 1
         # курсор двигаем только когда весь проход завершён
         if newest_overall:
             conn.cursor_ms = max(conn.cursor_ms or 0, newest_overall)
+            db.add(conn)
+            db.commit()
+        elif first_load:
+            # QA-API-2: за 14 дней заказов нет (новый или сезонный продавец) — первая загрузка всё равно прошла.
+            # Без курсора магазин навсегда оставался «в первой загрузке» (прайс со складами отвечал 503).
+            conn.cursor_ms = since
             db.add(conn)
             db.commit()
         if first_load:  # последние 14 дней загружены — на главном экране уже есть цифры
@@ -565,6 +581,12 @@ def _sync_locked(db: DbSession, conn: KaspiConnection, client: KaspiClient, now:
     return {"pages": pages, "added": added, "updated": updated, "items_changed": items_changed, "skipped": skipped}
 
 
+def _page_raw(client, orders: list) -> int:
+    """Сколько записей Kaspi прислал на последней странице (до разбора); у тестовых клиентов — разобранные."""
+    raw = getattr(client, "last_page_raw", None)
+    return raw if isinstance(raw, int) and raw >= len(orders) else len(orders)
+
+
 def _backfill_pass(db: DbSession, shop: Shop, conn: KaspiConnection, client: KaspiClient, now: datetime,
                    products: dict[str, Product]) -> dict:
     """Догрузка заказов за 90 дней без последних 14 (К-18.3, К-33 А1): окнами по 14 дней от новых к старым.
@@ -577,6 +599,7 @@ def _backfill_pass(db: DbSession, shop: Shop, conn: KaspiConnection, client: Kas
     while w_idx < len(windows):
         since, until = windows[w_idx]
         orders, total = client.list_orders_page(since_ms=since, page=page, until_ms=until)
+        raw = _page_raw(client, orders)
         if page == 0 and total is not None:
             covered = min(FIRST_SYNC_DAYS, FIRST_STAGE_DAYS + (w_idx + 1) * 14)
             seen = (conn.load_done or 0) + total
@@ -588,7 +611,7 @@ def _backfill_pass(db: DbSession, shop: Shop, conn: KaspiConnection, client: Kas
             items_changed += c
             pages += 1
             conn.load_done = (conn.load_done or 0) + len(orders)
-        if not orders or len(orders) < PAGE_SIZE:
+        if raw < PAGE_SIZE:  # QA-API-1: по числу присланных записей, а не разобранных
             w_idx, page = w_idx + 1, 0
         else:
             page += 1
