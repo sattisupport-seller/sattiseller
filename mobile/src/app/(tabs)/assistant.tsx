@@ -67,7 +67,12 @@ export default function AssistantScreen() {
     setLimitHit(false);
     setLastQuestion(q);
     setInput('');
-    setMessages((m) => [...m, { id: `u-${Date.now()}`, role: 'user', text: q }]);
+    // Б-7: «Повторить» после сбоя — тот же вопрос без ответа уже в ленте, второй пузырь не добавляем
+    setMessages((m) => {
+      const last = m[m.length - 1];
+      if (last?.role === 'user' && last.text === q) return m;
+      return [...m, { id: `u-${Date.now()}`, role: 'user', text: q }];
+    });
     try {
       const res = await ask.mutateAsync({ question: q, conversationId });
       setConversationId(res.conversationId);

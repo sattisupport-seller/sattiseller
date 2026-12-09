@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
+import { apiErrorText } from '@/api/errorText';
 
-import { ApiError } from '@/api/client';
 import { useExampleCostPct } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
 import { Card, Chip } from '@/components/ui/Surfaces';
@@ -26,7 +26,7 @@ export function PresentationCard({ shopId, pct }: { shopId: string | null; pct: 
       await setPct.mutateAsync(p);
       toast.show(t('presentation.saved', { pct: p }));
     } catch (e) {
-      toast.show(e instanceof ApiError ? e.message : t('common.unknownError'));
+      toast.show(apiErrorText(e, t));
     }
   };
 

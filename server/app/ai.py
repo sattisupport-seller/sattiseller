@@ -58,6 +58,7 @@ FACT_LABELS = {
     "period_days": "Период",
     "period": "Период",
     "period_label": "Период",
+    "compare_period": "Сравниваемый период",
     "change": "Изменение прибыли",
     "change_pct": "Изменение, %",
     "top_name": "Главный товар",
@@ -66,10 +67,60 @@ FACT_LABELS = {
     "nocost_count": "Товаров без закупки",
     "minus_count": "Товаров в минус",
     "orders": "Заказы",
+    "orders_prev": "Заказы в прошлом периоде",
+    "orders_sum": "Сумма заказов",
     "profit": "Прибыль",
+    "profit_prev": "Прибыль в прошлом периоде",
+    "profit_change": "Изменение прибыли",
+    "profit_change_pct": "Изменение прибыли, %",
+    "profit_not_ready": "Прибыль",
+    "net_sales": "Чистые продажи",
+    "avg_check": "Средний чек",
+    "margin": "Маржа",
+    "commission": "Комиссия Kaspi",
+    "delivery": "Доставка Kaspi",
+    "ads": "Реклама",
+    "tax": "Налог",
+    "other_expenses": "Прочие расходы",
+    "refunds": "Возвраты, сумма",
+    "returns_count": "Возвраты",
+    "cancelled_count": "Отмены",
+    "cancelled_sum": "Отмены, сумма",
+    "alerts_count": "Товаров с низким остатком",
+    "stock_qty": "Остаток",
+    "unit_cost": "Себестоимость за штуку",
+    "product_profit": "Прибыль товара",
+    "product_margin": "Маржа товара",
     "name": "Товар",
     "days": "Период",
 }
+# Б-7: подписи для пронумерованных фактов (top_1_name, alert_2_qty, minus_0…) — в «Основаниях» не должно быть ключей.
+_FACT_PATTERNS = (
+    (re.compile(r"^top_(\d+)_name$"), "Товар №{n}", 0),
+    (re.compile(r"^top_(\d+)_profit$"), "Прибыль, товар №{n}", 0),
+    (re.compile(r"^top_(\d+)_units$"), "Продано, товар №{n}", 0),
+    (re.compile(r"^alert_(\d+)_name$"), "Мало на складе: товар №{n}", 0),
+    (re.compile(r"^alert_(\d+)_qty$"), "Остаток, товар №{n}", 0),
+    (re.compile(r"^alert_(\d+)_days$"), "Хватит на дней, товар №{n}", 0),
+    (re.compile(r"^nocost_(\d+)$"), "Без закупки: товар №{n}", 1),  # нумерация с нуля
+    (re.compile(r"^minus_(\d+)$"), "В минус: товар №{n}", 1),
+)
+_CALC_LABELS = {"sum": "Сумма", "diff": "Разница", "pct_change": "Изменение, %", "average": "Среднее", "share": "Доля"}
+
+
+def fact_label(key: str) -> str:
+    """Подпись факта для «Оснований»: никогда не технический ключ."""
+    if key in FACT_LABELS:
+        return FACT_LABELS[key]
+    for rx, text, shift in _FACT_PATTERNS:
+        m = rx.match(key)
+        if m:
+            return text.format(n=int(m.group(1)) + shift)
+    if key.startswith("calc_"):
+        return _CALC_LABELS.get(key[5:], "Расчёт")
+    return "Показатель"
+
+
 SAFE_TEXT = "Не удалось сформировать ответ. Попробуйте переформулировать вопрос."
 
 
@@ -1309,7 +1360,7 @@ def ask(db: DbSession, shop: Shop, question: str, user_id: str | None, conversat
         "period": _period_json(plan.period),
         "comparisonPeriod": _period_json(plan.compare),
         "dataAsOf": now.astimezone(timezone.utc).isoformat(),
-        "evidence": [{"factId": f.id, "label": FACT_LABELS.get(f.label, f.label), "kind": f.kind,
+        "evidence": [{"factId": f.id, "label": fact_label(f.label), "kind": f.kind,
                       "value": (sanitize_external(str(f.value)) if f.kind == "external" else (f.value if isinstance(f.value, (int, str)) else str(f.value))),
                       "text": render_value(f, plan.lang),
                       "snapshotId": snapshot_id} for f in plan.facts],

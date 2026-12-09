@@ -68,3 +68,71 @@ test('закупка с запятой и доставка сохраняютс�
     stock_qty: 0,
   }));
 });
+
+test('Б-7: без сети — понятный текст по-русски и «Повторить», повтор отправляет снова', async () => {
+  const { ApiError } = require('@/api/client');
+  mockSave.mockRejectedValueOnce(new ApiError(0, 'network', 'TypeError: fetch failed: java.net.ConnectException'));
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '2800');
+  await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '5');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  expect(await screen.findByText(/Нет связи с сервером — изменения не сохранены/)).toBeTruthy();
+  expect(screen.queryByText(/ConnectException/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.queryByText(/Нет связи с сервером/)).toBeNull());
+});
+
+test('Б-7: отказ сервера (422) — его текст без «Повторить»', async () => {
+  const { ApiError } = require('@/api/client');
+  mockSave.mockRejectedValueOnce(new ApiError(422, 'validation', 'Дата начала раньше первой продажи'));
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '2800');
+  await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '5');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  expect(await screen.findByText('Дата начала раньше первой продажи')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
+});
+
+test.each([
+  ['12.5777', 'Не больше двух знаков после запятой, например 1 500,50'],
+  ['-5', 'Сумма не может быть отрицательной'],
+  ['1234567890', 'Слишком большая сумма — не больше 999 999 999 ₸'],
+])('Б-7: закупка %p — текст по причине', async (input, text) => {
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), input);
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Проверьте интернет/)).toBeNull();
+  expect(mockSave).not.toHaveBeenCalled();
+});
+
+test('Б-7: мусор в «Доставке» — называем поле, а не «проверьте интернет»', async () => {
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '2800');
+  await fireEvent.changeText(screen.getByLabelText('Доставка до склада'), '200hello');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  expect((await screen.findAllByText('«Доставка до склада»: Только цифры, например 1 500 или 1 500,50')).length).toBeGreaterThan(0);
+  expect(mockSave).not.toHaveBeenCalled();
+});
+
+test('Б-7: закупка 0 — мягкое предупреждение, сохранение проходит', async () => {
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '0');
+  expect(await screen.findByTestId('cost-purchase-warning')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '1');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ purchase: '0' })));
+});
+
+test('Б-7: огромная закупка и дата в будущем — предупреждения, сохранение проходит', async () => {
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '99 999 999');
+  expect(await screen.findByText(/Очень большая закупка за штуку/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '1');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Выбрать дату' }));
+  await fireEvent.changeText(screen.getByPlaceholderText('2026-11-19'), '2030-01-01');
+  expect(await screen.findByTestId('cost-future-warning')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ effective_from: '2030-01-01' })));
+});

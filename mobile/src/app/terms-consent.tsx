@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { apiErrorText } from '@/api/errorText';
 
 import { useAppConfig } from '@/api/hooks';
 import { ApiError } from '@/api/client';
@@ -31,7 +32,7 @@ export default function TermsConsent() {
       await acceptTerms();
       router.replace('/');
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('consent.failed'));
+      setError(e instanceof ApiError ? apiErrorText(e, t) : t('consent.failed'));
     } finally {
       setBusy(false);
     }
