@@ -1,0 +1,46 @@
+{
+  "saved_at": "2026-12-10T03:32:00+05:00",
+  "reason": "usage limit: session ends ~03:40, access back ~07:10",
+  "repo": "C:\\Users\\user\\Desktop\\satti-seller",
+  "branch": "qa/autonomous-full-audit",
+  "pushed": true,
+  "last_commit": "f912aed",
+  "main": "05dfa2f (unchanged)",
+  "phases": {
+    "P0_watchdog": "done",
+    "P1_baseline": "done (pytest 1116 passed/4 skipped, jest 390 passed, tsc ok)",
+    "P2_audits": {
+      "finance": "done+committed", "analytics": "done+committed", "warehouse": "done+committed",
+      "api_kaspi": "done+committed", "security": "done+committed",
+      "performance": "interrupted? files uncommitted: server/tests/perf_qa/, server/tests/test_qa_perf_queries.py; report QA_AUDIT/PERFORMANCE_AUDIT.md may be missing",
+      "mobile_ui": "interrupted? files uncommitted: QA_AUDIT/screens/; report QA_AUDIT/MOBILE_UI_AUDIT.md may be missing"
+    },
+    "P3_triage_BUGS_md": "pending",
+    "P4_fixes": "in_progress",
+    "P5_release_check": "pending",
+    "P6_ff_main": "pending",
+    "P7_final_reports": "pending"
+  },
+  "fixed": [
+    {"id": "QA-FIN-2", "sev": "P1", "commit": "e0423b5"},
+    {"id": "QA-FIN-8", "sev": "P2", "commit": "e0423b5"},
+    {"id": "QA-API-1", "sev": "P0", "commit": "f912aed"},
+    {"id": "QA-API-2", "sev": "P1", "commit": "f912aed"},
+    {"id": "QA-API-3", "sev": "P0", "commit": "f912aed", "same_as": "QA-FIN-12"},
+    {"id": "QA-SEC-1", "sev": "P1", "commit": "f912aed"}
+  ],
+  "open_priority": ["QA-FIN-1 (P1)", "QA-FIN-14 (P1, needs PostgreSQL)", "QA-API-17 (P1, owner decision)", "P2 list in SESSION_STATE.md"],
+  "next_actions": [
+    "check no other claude CLI; git status; compare with SESSION_STATE.md",
+    "stop leftover QA agent processes (uvicorn :8020/:8010, expo web :8091, perf_qa bench, playwright chrome)",
+    "full pytest on HEAD (regression for f912aed) -> QA_AUDIT/evidence",
+    "finish PERFORMANCE and MOBILE_UI audits from existing scripts; commit",
+    "fix open bugs by priority, one commit each, regression after each",
+    "BUGS.md",
+    "release_check.ps1 on clean tree",
+    "ff main if GREEN and no open P0/P1; re-verify main",
+    "MASTER_REPORT, FINAL_RELEASE_READINESS, STATE.snapshot.json; status DONE"
+  ],
+  "do_not": ["restart audit from scratch", "repeat P1 baseline", "touch demo_phone.db/kaspi_test.db", "force push", "merge to main before green release_check", "deploy/prod migrations/store publishing", "second Claude CLI or second watchdog"],
+  "watchdog": {"task": "SattiQA-Watchdog", "every_min": 10, "at_logon": true, "limit_until": "2026-12-10T07:12:00", "controller": "C:\\Users\\user\\satti-qa-watchdog\\controller.ps1"}
+}

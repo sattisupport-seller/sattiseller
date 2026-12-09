@@ -1,0 +1,100 @@
+{
+  "status": "IN_PROGRESS",
+  "heartbeat": "2026-12-10T03:31:12",
+  "started": "2026-12-10T02:45:00",
+  "repo": "C:\\Users\\user\\Desktop\\satti-seller",
+  "branch": "qa/autonomous-full-audit",
+  "base": "fix-all-2026-12-09 (eb12a33) + merge of origin/main (05dfa2f) = 0e162bc",
+  "current_phase": "P4",
+  "next_step": "RESUME: read QA_AUDIT/SESSION_STATE.md; first: full pytest on HEAD f912aed, then finish perf+mobile UI audits, then fix QA-FIN-1 etc.",
+  "rules": [
+    "No force push, no history rewrite, no production deploy/migrations, no store publishing.",
+    "Only one Claude Code CLI at a time; heavy tests one at a time (7.7 GB RAM); honour QA_AUDIT/PAUSE.",
+    "main only by fast-forward from qa/autonomous-full-audit after green checks and no open P0/P1.",
+    "Kaspi real store / API keys / devices not available -> BLOCKED, never reported as PASS."
+  ],
+  "phases": [
+    {
+      "id": "P0",
+      "name": "Watchdog + Task Scheduler + recovery demo",
+      "status": "done",
+      "updated": "2026-12-10T03:06:47",
+      "notes": [
+        "2026-12-10T03:06:47 watchdog+task verified (crash/hang/limit/scheduler); reboot NOT TESTED"
+      ]
+    },
+    {
+      "id": "P1",
+      "name": "Baseline: pytest (SQLite), jest, tsc on the QA branch",
+      "status": "done",
+      "updated": "2026-12-10T03:13:56",
+      "notes": [
+        "2026-12-10T03:13:49 baseline green",
+        "2026-12-10T03:13:56 baseline green"
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Independent audits by agents: finance, analytics, warehouse, API/Kaspi/integrations, security, performance, mobile UI",
+      "status": "in_progress",
+      "updated": "2026-12-10T03:31:11",
+      "notes": [
+        "2026-12-10T03:07:13 wave 1: finance, analytics+warehouse, api/integrations, security agents",
+        "2026-12-10T03:31:11 finance/analytics/warehouse/api/security committed; perf+mobile UI interrupted by usage limit"
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Triage findings -> BUGS.md (P0..P3), independent re-check of each finding",
+      "status": "pending"
+    },
+    {
+      "id": "P4",
+      "name": "Fixes: one logical fix per commit, targeted tests + regression, push branch",
+      "status": "in_progress",
+      "updated": "2026-12-10T03:31:11",
+      "notes": [
+        "2026-12-10T03:31:11 fixed QA-FIN-2,8, QA-API-1,2,3(=FIN-12), QA-SEC-1 (e0423b5, f912aed)"
+      ]
+    },
+    {
+      "id": "P5",
+      "name": "Full release_check (PostgreSQL, ruff, bandit, pip-audit, npm audit, gitleaks, jest, tsc) on branch HEAD",
+      "status": "pending"
+    },
+    {
+      "id": "P6",
+      "name": "Fast-forward main to verified HEAD, push, re-verify main",
+      "status": "pending"
+    },
+    {
+      "id": "P7",
+      "name": "Final reports: MASTER_REPORT, FINAL_RELEASE_READINESS, per-area audits",
+      "status": "pending"
+    }
+  ],
+  "bugs": [],
+  "fixes": [],
+  "tests": [
+    {
+      "id": "P1-pytest-sqlite",
+      "result": "1116 passed, 4 skipped (285 s)",
+      "evidence": "QA_AUDIT/evidence/P1-pytest-sqlite.txt",
+      "at": "2026-12-10T03:13:56"
+    },
+    {
+      "id": "P1-jest-tsc",
+      "result": "jest 62 suites / 390 passed; tsc exit 0",
+      "evidence": "QA_AUDIT/evidence/P1-jest-tsc.txt",
+      "at": "2026-12-10T03:13:56"
+    }
+  ],
+  "events": [],
+  "last_commits": [
+    "f912aed QA-API-1 (P0), QA-API-2, QA-API-3/QA-FIN-12 (P0), QA-SEC-1 (P1): синхронизация Kaspi — конец страницы по числу присланных записей (странная запись больше не обрывает загрузку), курсор у магазина без заказов за 14 дней, один товар в нескольких позициях — средневзвешенная цена (выручка сохраняется); доверенный прокси по имени/подсети; тесты API-аудита",
+    "e0423b5 QA-FIN-2, QA-FIN-8: средняя цена товара на «Обзоре» и в карточке — по строкам продаж без вычета возвратов (было 2 500 ₸ вместо 5 000 ₸); при комиссии + налоге ≥ 100 % минимальная цена «—» вместо ошибки 500",
+    "ae39c22 QA-аудит P2: безопасность — IDOR между аккаунтами (50+ маршрутов), вход и токены, данные Kaspi, веб; находки QA-SEC-1…17 в SECURITY_AUDIT.md (xfail strict)",
+    "7164260 QA-аудит P2: финансы, аналитика по периодам, склад — независимый эталонный расчёт и тесты (ошибки отмечены xfail strict), отчёты FINANCIAL/ANALYTICS/WAREHOUSE_AUDIT",
+    "f9b506c QA-аудит, этап P0: сторож (watchdog) с задачей планировщика, состояние QA_AUDIT/STATE.json, проверка восстановления после падения, зависания и лимита"
+  ]
+}

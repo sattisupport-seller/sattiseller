@@ -4,7 +4,7 @@ You were started by `C:\Users\user\satti-qa-watchdog\controller.ps1` because no 
 (the previous session crashed, hung, hit a usage limit, or the PC rebooted). The owner is asleep and cannot answer.
 
 ## First
-1. `cd C:\Users\user\Desktop\satti-seller`. Read `QA_AUDIT/STATE.json` (phases, bugs, fixes, tests, next_step),
+1. `cd C:\Users\user\Desktop\satti-seller`. Read FIRST `QA_AUDIT/SESSION_STATE.md` and `QA_AUDIT/SESSION_STATE.json` (exact stop point and ordered next actions), then `QA_AUDIT/STATE.json` (phases, bugs, fixes, tests, next_step),
    the tail of `QA_AUDIT/watchdog.log`, `git status`, `git log --oneline -5`, the project `CLAUDE.md`.
 2. Continue from `next_step` / the first phase that is not `done`. Never redo a phase marked `done`.
    If a phase is `in_progress`, check what of it already exists (reports, commits, test files) and finish only the rest.
