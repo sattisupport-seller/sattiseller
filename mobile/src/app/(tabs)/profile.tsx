@@ -43,7 +43,9 @@ export default function ProfileScreen() {
   const themeLabel = themeMode === 'system' ? t('settings.system') : themeMode === 'light' ? t('settings.light') : t('settings.dark');
 
   return (
-    <ScrollView contentContainerStyle={{ ...contentColumn, paddingBottom: layout.screenBottom }} style={{ backgroundColor: colors.bg, paddingTop: insets.top }} showsVerticalScrollIndicator={false}>
+    // отступ сверху — на обёртке: у ScrollView он не обрезает содержимое, и при прокрутке строки заезжали под часы
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingBottom: layout.screenBottom }} style={{ backgroundColor: colors.bg }} showsVerticalScrollIndicator={false}>
       <TabHeader title={t('profile.title')} />
 
       {isDemo ? (
@@ -155,6 +157,7 @@ export default function ProfileScreen() {
         <Button title={t('common.cancel')} variant="text" fullWidth onPress={() => setLogoutOpen(false)} />
       </Sheet>
     </ScrollView>
+    </View>
   );
 }
 

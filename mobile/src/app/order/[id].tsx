@@ -63,6 +63,7 @@ export default function OrderScreen() {
             <ListRow
               key={`${i.product_id}-${idx}`}
               title={i.name}
+              titleLines={3}
               subtitle={`${i.sku} · ${i.qty} × ${formatMoney(i.unit_price_minor)} = ${formatMoney(i.gross_minor)}`}
               onPress={() => router.push(`/product/${i.product_id}`)}
               last={idx === data.items.length - 1}

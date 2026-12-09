@@ -175,9 +175,12 @@ export function CoverageBar({ bp }: { bp: number }) {
 }
 
 // Строка списка: минимальная высота 56, вертикальные отступы 12 (docs/design.md, 10.9).
-export function ListRow({ title, subtitle, right, badges, onPress, accessibilityLabel, last }: {
+export function ListRow({ title, subtitle, right, badges, onPress, accessibilityLabel, last, titleLines = 2, subtitleLines = 2 }: {
   title: string;
   subtitle?: string;
+  /** Сколько строк показать до «…»; 0 — весь текст (подсказки и инструкции нельзя обрезать). */
+  titleLines?: number;
+  subtitleLines?: number;
   right?: ReactNode;
   badges?: ReactNode;
   onPress?: () => void;
@@ -188,8 +191,8 @@ export function ListRow({ title, subtitle, right, badges, onPress, accessibility
   const body = (
     <View style={[styles.rowWrap, { paddingVertical: spacing.md, paddingHorizontal: spacing.lg, minHeight: sizes.listRow }]}>
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <Txt variant="bodyMedium" numberOfLines={2}>{title}</Txt>
-        {subtitle ? <Txt variant="subhead" tone="tertiary" numberOfLines={2}>{subtitle}</Txt> : null}
+        <Txt variant="bodyMedium" numberOfLines={titleLines || undefined}>{title}</Txt>
+        {subtitle ? <Txt variant="subhead" tone="tertiary" numberOfLines={subtitleLines || undefined}>{subtitle}</Txt> : null}
         {badges}
       </View>
       {right ? <View style={{ flexShrink: 0, maxWidth: '55%' }}>{right}</View> : null}

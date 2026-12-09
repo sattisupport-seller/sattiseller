@@ -145,9 +145,14 @@ export default function CostScreen() {
             <Line label={t('productDetail.profitPerSale')} value={formatMoney(livePreview, 'auto')} strong />
             <Txt variant="footnote" tone="tertiary">{t('cost.fromKaspi')}</Txt>
             {livePreview < 0 ? <Txt variant="subhead" tone="danger">{t('cost.belowMinPreview')}</Txt> : null}
-            {guard ? <Txt variant="footnote" tone="secondary">{guard.vatPayer ? t('cost.vatOn') : t('cost.vatOff')}</Txt> : null}
-            {guard?.minPriceMinor != null ? (
-              <Txt variant="footnote" tone="secondary" testID="cost-min-price">{t('cost.minPriceSaved', { min: formatMoney(guard.minPriceMinor) })}</Txt>
+            {guard ? (
+              <>
+                <View style={{ height: sizes.hairline, backgroundColor: colors.divider }} />
+                {guard.minPriceMinor != null ? (
+                  <Txt variant="subhead" tone="secondary" testID="cost-min-price">{t('cost.minPriceSaved', { min: formatMoney(guard.minPriceMinor) })}</Txt>
+                ) : null}
+                <Txt variant="footnote" tone="tertiary">{guard.vatPayer ? t('cost.vatOn') : t('cost.vatOff')}</Txt>
+              </>
             ) : null}
           </Card>
         ) : null}

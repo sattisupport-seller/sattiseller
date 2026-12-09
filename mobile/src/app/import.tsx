@@ -163,12 +163,12 @@ export default function ImportScreen() {
         <>
           <Txt variant="title3">{t('imp.s1')}</Txt>
           <GroupCard>
-            <ListRow title={t('imp.s1a')} last={false} />
-            <ListRow title={t('imp.s1b')} last={false} />
-            <ListRow title={t('imp.s1c')} last />
+            <ListRow title={t('imp.s1a')} titleLines={0} last={false} />
+            <ListRow title={t('imp.s1b')} titleLines={0} last={false} />
+            <ListRow title={t('imp.s1c')} titleLines={0} last />
           </GroupCard>
           <Button title={t('imp.pickFile')} onPress={() => setStep(2)} fullWidth icon={<FileSpreadsheet size={iconSize.md} color={colors.onPrimary} />} />
-          <Button title={t('imp.downloadTemplate')} variant="text" onPress={() => Linking.openURL(`${API_URL}/templates/costs`)} icon={<FileDown size={iconSize.md} color={colors.primary} />} />
+          <Button title={t('imp.downloadTemplate')} variant="text" fullWidth onPress={() => Linking.openURL(`${API_URL}/templates/costs`)} icon={<FileDown size={iconSize.md} color={colors.primary} />} />
         </>
       ) : null}
 

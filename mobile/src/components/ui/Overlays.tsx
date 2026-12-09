@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
-  AccessibilityInfo, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions,
+  AccessibilityInfo, Animated, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions,
   View, type ScrollViewProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,14 +22,32 @@ export function Sheet({ visible, onClose, title, children }: {
   const { colors, radii, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const maxHeight = Math.max(0, (height - insets.top) * layout.sheetMaxHeightRatio);
+  // Клавиатура: KeyboardAvoidingView внутри Modal на Android то не срабатывал (SE — лист под клавиатурой),
+  // то срабатывал вместе с системным сжатием окна (Pro Max — лист под часами). Считаем сами: сколько клавиатура
+  // перекрывает низ слоя листа (0, если система уже сжала окно), и на столько поднимаем лист и уменьшаем его высоту.
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const [kbTop, setKbTop] = useState<number | null>(null);
+  const [root, setRoot] = useState<{ y: number; h: number } | null>(null);
+  useEffect(() => {
+    if (!visible) return;
+    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const a = Keyboard.addListener(showEvt, (e) => setKbTop(e.endCoordinates.screenY));
+    const b = Keyboard.addListener(hideEvt, () => setKbTop(null));
+    return () => { a.remove(); b.remove(); setKbTop(null); };
+  }, [visible]);
+  const measureRoot = () => rootRef.current?.measureInWindow((_x: number, y: number, _w: number, h: number) => setRoot({ y, h }));
+  const rootH = root?.h ?? height;
+  const overlap = kbTop === null || root === null ? 0 : Math.max(0, root.y + root.h - kbTop);
+  const maxHeight = Math.max(0, (rootH - overlap - insets.top) * layout.sheetMaxHeightRatio);
   return (
     // Android edge-to-edge: лист рисуется на весь экран (иначе под затемнением видна панель вкладок),
-    // отступ снизу даёт insets.bottom
+    // отступ снизу даёт insets.bottom (при открытой клавиатуре — её высота)
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView
-        behavior={KEYBOARD_BEHAVIOR}
-        style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}
+      <View
+        ref={rootRef}
+        onLayout={measureRoot}
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay, paddingBottom: overlap }]}
       >
         <Pressable accessibilityLabel="Закрыть" accessibilityRole="button" style={{ flex: 1 }} onPress={onClose} />
         <View
@@ -40,7 +58,7 @@ export function Sheet({ visible, onClose, title, children }: {
               borderTopLeftRadius: radii.xl,
               borderTopRightRadius: radii.xl,
               maxHeight,
-              paddingBottom: insets.bottom,
+              paddingBottom: overlap > 0 ? 0 : insets.bottom,
             },
           ]}
         >
@@ -52,13 +70,12 @@ export function Sheet({ visible, onClose, title, children }: {
           ) : null}
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
             contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
           >
             {children}
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

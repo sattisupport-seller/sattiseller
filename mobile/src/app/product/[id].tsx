@@ -121,8 +121,10 @@ export default function ProductScreen() {
       {guard ? (
         <Section title={t('productDetail.guardTitle')} action={t('productDetail.guardToStock')} onAction={() => router.push('/stock')}>
           <Card style={{ gap: spacing.sm }}>
-            <Txt variant="footnote" tone="secondary">{guard.vatPayer ? t('productDetail.guardVatOn') : t('productDetail.guardVatOff')}</Txt>
-            <Button title={t('productDetail.guardVatChange')} size="S" variant="text" onPress={() => router.push('/settings/tax')} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.sm }}>
+              <Txt variant="footnote" tone="secondary" style={{ flex: 1 }}>{guard.vatPayer ? t('productDetail.guardVatOn') : t('productDetail.guardVatOff')}</Txt>
+              <Button title={t('productDetail.guardVatChange')} size="S" variant="text" onPress={() => router.push('/settings/tax')} />
+            </View>
             {guard.minPriceMinor !== null ? (
               <>
                 <Line label={t('productDetail.guardMinPrice')} value={formatMoney(guard.minPriceMinor)} strong />
