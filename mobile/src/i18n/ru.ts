@@ -85,6 +85,13 @@ export const ru = {
     bufferHidesAll: 'Буфер не меньше остатка ({current} шт.) — товар сразу снимется с продажи в Kaspi.',
     canSave: 'Сохранить всё равно можно.',
   },
+  calendar: {
+    pick: 'Выбрать дату',
+    prevMonth: 'Предыдущий месяц',
+    nextMonth: 'Следующий месяц',
+    rangeHint: 'Нажмите первый и последний день периода',
+    range: 'С {from} по {to}',
+  },
   tabs: {
     overview: 'Обзор',
     orders: 'Заказы',

@@ -2,13 +2,15 @@ import { useRouter } from 'expo-router';
 import { CalendarDays, CircleHelp, Sparkles } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { maskDateInput, rangeProblem } from '@/lib/validation';
+import { rangeProblem } from '@/lib/validation';
+import { formatLongDate, pickRangeDay } from '@/lib/calendar';
+import { MonthCalendar } from '@/components/ui/Calendar';
 
 import { useAssistantEnabled, useOverview, useShops } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
 import { LineChart } from '@/components/ui/Charts';
 import { IconButton } from '@/components/ui/IconButton';
-import { Segmented, TextField } from '@/components/ui/Inputs';
+import { Segmented } from '@/components/ui/Inputs';
 import { TabHeader } from '@/components/ui/Header';
 import { Txt } from '@/components/ui/Text';
 import { Badge, Banner, Card, Chip, GroupCard, ListRow, Section } from '@/components/ui/Surfaces';
@@ -60,13 +62,15 @@ export default function OverviewScreen() {
 
   const applyCustom = () => {
     // Б-7: текст по причине — формат даты или порядок «с»/«по»
-    const rp = rangeProblem(from, to);
+    const end = to || from;  // выбран один день — период из одного дня
+    const rp = rangeProblem(from, end);
     if (rp) {
       setRangeError(rp === 'order' ? t('validation.rangeOrder') : t('validation.dateFormat'));
       return;
     }
     setRangeError(null);
-    setCustom(`${from}..${to}`);
+    setTo(end);
+    setCustom(`${from}..${end}`);
     setCalendarOpen(false);
   };
 
@@ -306,9 +310,26 @@ export default function OverviewScreen() {
       </ScreenScroll>
 
       <Sheet visible={calendarOpen} onClose={() => setCalendarOpen(false)} title={t('overview.onlyPeriod')}>
-        <TextField label={t('settings.periodFrom')} value={from} onChangeText={(v) => setFrom(maskDateInput(v))} placeholder="2026-11-01" keyboardType="number-pad" maxLength={10} />
-        <TextField label={t('settings.periodTo')} value={to} onChangeText={(v) => setTo(maskDateInput(v))} placeholder="2026-11-19" keyboardType="number-pad" maxLength={10} error={rangeError} />
-        <Button title={t('common.apply')} onPress={applyCustom} fullWidth />
+        {/* D-9: сетка месяца вместо полей — клавиатура не нужна, лист целиком виден на маленьком Android (B-8) */}
+        <MonthCalendar
+          testID="period-calendar"
+          value={{ from: from || null, to: to || null }}
+          initial={to || from || today}
+          maxDate={today}
+          onPickDay={(d) => {
+            const r = pickRangeDay({ from: from || null, to: to || null }, d);
+            setFrom(r.from ?? '');
+            setTo(r.to ?? '');
+            setRangeError(null);
+          }}
+        />
+        <Txt variant="subhead" tone={from ? 'primary' : 'secondary'} align="center">
+          {from
+            ? t('calendar.range', { from: formatLongDate(from, locale), to: formatLongDate(to || from, locale) })
+            : t('calendar.rangeHint')}
+        </Txt>
+        {rangeError ? <Txt variant="footnote" tone="danger" align="center">{rangeError}</Txt> : null}
+        <Button title={t('common.apply')} onPress={applyCustom} disabled={!from} fullWidth />
       </Sheet>
     </View>
   );

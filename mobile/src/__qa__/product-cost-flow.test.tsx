@@ -131,8 +131,15 @@ test('Б-7: огромная закупка и дата в будущем — п
   expect(await screen.findByText(/Очень большая закупка за штуку/)).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '1');
   await fireEvent.press(screen.getByRole('radio', { name: 'Выбрать дату' }));
-  await fireEvent.changeText(screen.getByPlaceholderText('2026-11-19'), '2030-01-01');
+  // D-9: дата выбирается в календаре — следующий месяц, 15-е число
+  const { addMonths, ymOf, isoOf, formatLongDate } = require('@/lib/calendar');
+  const { todayAlmaty } = require('@/lib/format');
+  const next = addMonths(ymOf(todayAlmaty()), 1);
+  const iso = isoOf(next.y, next.m, 15);
+  await fireEvent.press(screen.getByTestId('cost-date'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Следующий месяц' }));
+  await fireEvent.press(screen.getByRole('button', { name: formatLongDate(iso) }));
   expect(await screen.findByTestId('cost-future-warning')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
-  await waitFor(() => expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ effective_from: '2030-01-01' })));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ effective_from: iso })));
 });

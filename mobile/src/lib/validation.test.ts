@@ -1,4 +1,4 @@
-import { dateProblem, maskDateInput, moneyProblem, rangeProblem } from './validation';
+import { dateProblem, moneyProblem, rangeProblem } from './validation';
 
 describe('moneyProblem (Б-7: причина ошибки суммы)', () => {
   test.each([
@@ -28,19 +28,7 @@ describe('даты', () => {
   });
 });
 
-describe('maskDateInput (цифровая клавиатура для дат)', () => {
-  test.each([
-    ['2', '2'],
-    ['2026', '2026'],
-    ['20261', '2026-1'],
-    ['202611', '2026-11'],
-    ['2026111', '2026-11-1'],
-    ['20261119', '2026-11-19'],
-    ['2026-11-19', '2026-11-19'],
-    ['2026111999', '2026-11-19'],
-    ['2026-11', '2026-11'],
-  ])('%p → %p', (input, out) => expect(maskDateInput(input)).toBe(out));
-
+describe('несуществующие даты', () => {
   test('несуществующая дата — ошибка формата', () => {
     expect(dateProblem('2026-13-01')).toBe('format');
     expect(dateProblem('2026-02-30')).toBe('format');

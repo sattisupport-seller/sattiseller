@@ -40,14 +40,3 @@ export function rangeProblem(from: string, to: string): DateProblem | null {
 export function moneyProblemKey(p: MoneyProblem): `validation.money_${MoneyProblem}` {
   return `validation.money_${p}`;
 }
-
-/**
- * Б-7: поле даты с цифровой клавиатурой (на Android «numbers-and-punctuation» открывает буквенную).
- * Оставляем только цифры (до 8) и сами ставим дефисы: 20261119 → 2026-11-19. Вставка «2026-11-19» тоже работает.
- */
-export function maskDateInput(text: string): string {
-  const d = text.replace(/\D/g, '').slice(0, 8);
-  if (d.length <= 4) return d;
-  if (d.length <= 6) return `${d.slice(0, 4)}-${d.slice(4)}`;
-  return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
-}

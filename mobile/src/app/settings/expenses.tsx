@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { maskDateInput, moneyProblem, moneyProblemKey, rangeProblem } from '@/lib/validation';
+import { moneyProblem, moneyProblemKey, rangeProblem } from '@/lib/validation';
+import { DateField } from '@/components/ui/Calendar';
 
 import { useDeleteExpense, useExpenses, useProducts, useSaveExpense } from '@/api/hooks';
 import { FormError, useSendError } from '@/components/FormError';
@@ -148,8 +149,8 @@ export default function ExpensesScreen() {
           ) : null}
           {/* Даты рядом, а на узком экране / крупном шрифте — друг под другом (дата не обрезается слева) */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodFrom')} value={from} onChangeText={(v) => { setFrom(maskDateInput(v)); setDateError(null); }} keyboardType="number-pad" maxLength={10} /></View>
-            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodTo')} value={to} onChangeText={(v) => { setTo(maskDateInput(v)); setDateError(null); }} keyboardType="number-pad" maxLength={10} /></View>
+            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><DateField label={t('settings.periodFrom')} value={from} onChange={(v) => { setFrom(v); setDateError(null); }} initial={from || todayAlmaty()} /></View>
+            <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><DateField label={t('settings.periodTo')} value={to} onChange={(v) => { setTo(v); setDateError(null); }} initial={to || from || todayAlmaty()} /></View>
           </View>
           {dateError ? <Txt variant="footnote" tone="danger" accessibilityRole="alert">{dateError}</Txt> : null}
           <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry && !save.isPending ? () => { void submit(); } : null} />

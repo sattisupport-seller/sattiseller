@@ -88,6 +88,13 @@ export const kk: Dict = {
     bufferHidesAll: 'Буфер қалдықтан кем емес ({current} дана) — тауар Kaspi-де сатылымнан бірден алынады.',
     canSave: 'Бәрібір сақтауға болады.',
   },
+  calendar: {
+    pick: 'Күнді таңдау',
+    prevMonth: 'Алдыңғы ай',
+    nextMonth: 'Келесі ай',
+    rangeHint: 'Кезеңнің бірінші және соңғы күнін басыңыз',
+    range: '{from} – {to}',
+  },
   tabs: {
     overview: 'Шолу',
     orders: 'Тапсырыстар',
