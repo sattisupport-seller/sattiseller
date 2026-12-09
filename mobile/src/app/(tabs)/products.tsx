@@ -92,7 +92,6 @@ export default function ProductsScreen() {
           <Card style={{ marginTop: spacing.md, gap: spacing.sm }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
               <Txt variant="headline" style={{ flex: 1 }}>{t('products.coverageTitle', { done: coverage.complete, total: coverage.total })}</Txt>
-              <Txt variant="headline" tone={coverageBp >= 9500 ? 'success' : 'warning'}>{formatPercentBp(coverageBp)}</Txt>
             </View>
             <CoverageBar bp={coverageBp} />
             <Txt variant="footnote" tone="secondary">{t('products.coverageNote', { count: noCostCount })}</Txt>
