@@ -31,7 +31,7 @@ export default function CommissionsScreen() {
     send.clear();
     if (!category) return;
     if (!/^\d{1,3}([.,]\d{1,2})?$/.test(rate.trim())) {
-      setError(t('common.errorBody'));
+      setError(t('validation.rateFormat'));
       return;
     }
     try {

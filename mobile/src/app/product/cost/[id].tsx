@@ -14,10 +14,12 @@ import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { minorToInput, previewProfitPerSale, priceGuardView, unitCostsFromInputs } from '@/lib/calc';
-import { formatMoney, formatPercentBp, isMoneyInput } from '@/lib/format';
+import { formatMoney, formatPercentBp } from '@/lib/format';
+import { dateProblem, moneyProblem, moneyProblemKey } from '@/lib/validation';
 import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
 type Mode = 'all' | 'today' | 'date';
+type Field = 'purchase' | 'delivery' | 'packaging' | 'other' | 'marketing' | 'stock' | 'date';
 
 // Изменение затрат (docs/design.md, 12.10): поля в тенге, дата начала действия, отмена через тост.
 export default function CostScreen() {
@@ -49,6 +51,11 @@ export default function CostScreen() {
   const [mode, setMode] = useState<Mode>('all');
   const [date, setDate] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Б-7: у какого поля ошибка — текст показываем под ним (и повторяем у кнопки)
+  const [errorField, setErrorField] = useState<Field | null>(null);
+  const fail = (field: Field, text: string) => { setErrorField(field); setError(text); };
+  const fieldError = (field: Field) => (errorField === field ? error : null);
+  const clearError = () => { setError(null); setErrorField(null); };
   // Б-7: ошибка отправки (нет сети, сервер) — отдельно от ошибки поля, с «Повторить»
   const [sendError, setSendError] = useState<{ text: string; retry: boolean } | null>(null);
   const soldCount = product.data?.product.sold_qty ?? 0;
@@ -83,24 +90,23 @@ export default function CostScreen() {
   // этап 2: минимальная цена и режим НДС — те же, что в карточке товара и на «Обзоре»
   const guard = priceGuardView(product.data?.price_guard);
 
-  const valid = (v: string) => v === '' || isMoneyInput(v);
   const submit = async () => {
-    if (!purchase.trim() || !isMoneyInput(purchase)) {
-      setError(t('cost.invalid'));
-      return;
+    // Б-7: текст по причине — пусто, минус, лишние знаки после запятой, слишком много цифр, буквы
+    const pp = moneyProblem(purchase);
+    if (pp) return fail('purchase', pp === 'empty' ? t('cost.invalid') : t(moneyProblemKey(pp)));
+    const optional: [Field, string, string][] = [
+      ['delivery', delivery, t('cost.deliveryWh')],
+      ['packaging', packaging, t('cost.packaging')],
+      ['other', other, t('cost.other')],
+      ['marketing', marketing, t('cost.marketing')],
+    ];
+    for (const [field, value, label] of optional) {
+      if (value.trim() === '') continue;
+      const p = moneyProblem(value);
+      if (p) return fail(field, t('validation.inField', { field: label, problem: t(moneyProblemKey(p)) }));
     }
-    if (![delivery, packaging, other, marketing].every(valid)) {
-      setError(t('common.errorBody'));
-      return;
-    }
-    if (needsStock && !/^\d{1,7}$/.test(stockValue.trim())) {
-      setError(t('cost.stockRequired'));
-      return;
-    }
-    if (mode === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      setError(t('common.errorBody'));
-      return;
-    }
+    if (needsStock && !/^\d{1,7}$/.test(stockValue.trim())) return fail('stock', t('cost.stockRequired'));
+    if (mode === 'date' && dateProblem(date)) return fail('date', t('validation.dateFormat'));
     const body: CostInput = {
       purchase: purchase.replace(/\s/g, '').replace(',', '.'),
       delivery_to_warehouse: (delivery || '0').replace(/\s/g, '').replace(',', '.'),
@@ -111,7 +117,7 @@ export default function CostScreen() {
       effective_from: mode === 'date' ? date : null,
       stock_qty: needsStock ? Number(stockValue.trim()) : null,
     };
-    setError(null);
+    clearError();
     setSendError(null);
     try {
       const created = await save.mutateAsync(body);
@@ -134,11 +140,11 @@ export default function CostScreen() {
             <Line label={t('productDetail.avgPrice')} value={formatMoney(econ.avg_price_minor)} />
           </Card>
         ) : null}
-        <MoneyField label={t('cost.purchase')} value={purchase} onChangeText={(v) => { setPurchase(v); setError(null); }} error={error} />
-        <MoneyField label={t('cost.deliveryWh')} value={delivery} onChangeText={setDelivery} />
-        <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={setPackaging} />
-        <MoneyField label={t('cost.other')} value={other} onChangeText={setOther} />
-        <MoneyField label={t('cost.marketing')} value={marketing} onChangeText={setMarketing} />
+        <MoneyField label={t('cost.purchase')} value={purchase} onChangeText={(v) => { setPurchase(v); clearError(); }} error={fieldError('purchase')} />
+        <MoneyField label={t('cost.deliveryWh')} value={delivery} onChangeText={(v) => { setDelivery(v); clearError(); }} error={fieldError('delivery')} />
+        <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={(v) => { setPackaging(v); clearError(); }} error={fieldError('packaging')} />
+        <MoneyField label={t('cost.other')} value={other} onChangeText={(v) => { setOther(v); clearError(); }} error={fieldError('other')} />
+        <MoneyField label={t('cost.marketing')} value={marketing} onChangeText={(v) => { setMarketing(v); clearError(); }} error={fieldError('marketing')} />
         {econ && livePreview !== null ? (
           <Card style={{ gap: spacing.sm }}>
             {econ.ads_minor ? <Line label={t('cost.adsFromExpenses')} value={formatMoney(-econ.ads_minor)} /> : null}
@@ -164,7 +170,8 @@ export default function CostScreen() {
           <TextField
             label={t('cost.stock')}
             value={stockValue}
-            onChangeText={(v) => { setStock(v.replace(/\D/g, '').slice(0, 7)); setError(null); }}
+            onChangeText={(v) => { setStock(v.replace(/\D/g, '').slice(0, 7)); clearError(); }}
+            error={fieldError('stock')}
             keyboardType="number-pad"
             hint={stockHint !== null && stock === null ? t('cost.stockFromPrice') : t('cost.stockHint')}
           />
@@ -201,7 +208,7 @@ export default function CostScreen() {
               </Pressable>
             ))}
           {mode === 'date' ? (
-            <TextField value={date} onChangeText={setDate} placeholder="2026-11-19" keyboardType="numbers-and-punctuation" />
+            <TextField value={date} onChangeText={(v) => { setDate(v); clearError(); }} placeholder="2026-11-19" keyboardType="numbers-and-punctuation" error={fieldError('date')} />
           ) : null}
         </View>
 

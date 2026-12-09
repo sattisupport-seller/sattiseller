@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { CalendarDays, CircleHelp, Sparkles } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { rangeProblem } from '@/lib/validation';
 
 import { useAssistantEnabled, useOverview, useShops } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
@@ -58,9 +59,10 @@ export default function OverviewScreen() {
   const isEmpty = !!kpi && kpi.orders_count === 0 && kpi.net_sales_minor === 0;
 
   const applyCustom = () => {
-    const iso = /^\d{4}-\d{2}-\d{2}$/;
-    if (!iso.test(from) || !iso.test(to) || from > to) {
-      setRangeError(t('common.errorBody'));
+    // Б-7: текст по причине — формат даты или порядок «с»/«по»
+    const rp = rangeProblem(from, to);
+    if (rp) {
+      setRangeError(rp === 'order' ? t('validation.rangeOrder') : t('validation.dateFormat'));
       return;
     }
     setRangeError(null);

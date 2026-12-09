@@ -93,3 +93,25 @@ test('Б-7: отказ сервера (422) — его текст без «По�
   expect(await screen.findByText('Дата начала раньше первой продажи')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
 });
+
+test.each([
+  ['12.5777', 'Не больше двух знаков после запятой, например 1 500,50'],
+  ['-5', 'Сумма не может быть отрицательной'],
+  ['1234567890', 'Слишком большая сумма — не больше 999 999 999 ₸'],
+])('Б-7: закупка %p — текст по причине', async (input, text) => {
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), input);
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Проверьте интернет/)).toBeNull();
+  expect(mockSave).not.toHaveBeenCalled();
+});
+
+test('Б-7: мусор в «Доставке» — называем поле, а не «проверьте интернет»', async () => {
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '2800');
+  await fireEvent.changeText(screen.getByLabelText('Доставка до склада'), '200hello');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  expect((await screen.findAllByText('«Доставка до склада»: Только цифры, например 1 500 или 1 500,50')).length).toBeGreaterThan(0);
+  expect(mockSave).not.toHaveBeenCalled();
+});

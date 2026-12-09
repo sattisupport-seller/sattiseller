@@ -35,7 +35,7 @@ beforeEach(() => mockSave.mockClear());
 test('пустая или неверная сумма не сохраняется', async () => {
   await renderExpenses();
   await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
-  expect(await screen.findByText('Укажите закупочную цену')).toBeTruthy();  // сообщение об ошибке суммы (cost.invalid)
+  expect(await screen.findByText('Укажите сумму')).toBeTruthy();  // Б-7: здесь не закупка — просто сумма
   expect(mockSave).not.toHaveBeenCalled();
 });
 

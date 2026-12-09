@@ -35,7 +35,7 @@ test('ставка вне формата не сохраняется', async () 
   await fireEvent.press(screen.getByText('Посуда'));
   await fireEvent.changeText(screen.getByLabelText('Ставка, %'), 'десять');
   await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
-  expect(await screen.findByText('Проверьте интернет и попробуйте снова.')).toBeTruthy();
+  expect(await screen.findByText('Ставка — число процентов, например 12 или 12,5')).toBeTruthy();  // Б-7: не «проверьте интернет»
   expect(mockSave).not.toHaveBeenCalled();
 });
 

@@ -73,7 +73,7 @@ describe('склад: ввод остатка', () => {
     await fireEvent.changeText(await screen.findByLabelText('Количество, шт.'), '0');
     await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
     expect(mockReceipt).not.toHaveBeenCalled();
-    expect(await screen.findByText('Введите целое число больше нуля')).toBeTruthy();
+    expect(await screen.findByText('Целое число больше нуля')).toBeTruthy();
   });
 });
 

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { moneyProblem, moneyProblemKey } from '@/lib/validation';
 
 import { useBulkCost, useMissingCosts, type UnconfiguredProduct } from '@/api/hooks';
 import { FormError, useSendError } from '@/components/FormError';
@@ -45,7 +46,9 @@ export default function QuickCostScreen() {
   const submit = async () => {
     const bad = filled.find((i) => needsCost(i) && !isMoneyInput(prices[i.product_id]));
     if (bad) {
-      setError(t('cost.invalid'));
+      // Б-7: какой товар и что не так с суммой
+      const p = moneyProblem(prices[bad.product_id] ?? '');
+      setError(t('validation.inField', { field: bad.name, problem: p ? t(moneyProblemKey(p)) : t('cost.invalid') }));
       return;
     }
     if (filled.length === 0) return;

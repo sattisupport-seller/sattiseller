@@ -50,7 +50,8 @@ export default function StockScreen() {
     const raw = qty.trim();
     const n = Number(raw.replace(',', '.'));
     const min = mode?.kind === 'receipt' ? 1 : 0;
-    if (!mode || raw === '' || !Number.isInteger(n) || n < min) return setError(t('stock.invalid'));
+    // Б-7: приход — больше нуля; остаток и буфер — 0 тоже можно (раньше для всех писали «больше нуля»)
+    if (!mode || raw === '' || !Number.isInteger(n) || n < min) return setError(min === 1 ? t('validation.qtyPositive') : t('validation.qtyZeroOk'));
     setError(null);
     send.clear();
     try {

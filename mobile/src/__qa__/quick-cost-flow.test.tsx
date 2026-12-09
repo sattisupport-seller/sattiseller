@@ -86,6 +86,6 @@ test('некорректная цена не сохраняется и пока�
   await fireEvent.changeText(screen.getByLabelText('Термокружка: Закупка'), 'много');
   await fireEvent.changeText(screen.getByLabelText('Термокружка: Остаток сейчас, шт.'), '3');
   await fireEvent.press(saveButton());
-  expect(await screen.findByText('Укажите закупочную цену')).toBeTruthy();
+  expect(await screen.findByText('«Термокружка»: Только цифры, например 1 500 или 1 500,50')).toBeTruthy();  // Б-7: товар и причина
   expect(mockBulk).not.toHaveBeenCalled();
 });
