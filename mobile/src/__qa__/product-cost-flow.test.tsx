@@ -115,3 +115,24 @@ test('Б-7: мусор в «Доставке» — называем поле, а
   expect((await screen.findAllByText('«Доставка до склада»: Только цифры, например 1 500 или 1 500,50')).length).toBeGreaterThan(0);
   expect(mockSave).not.toHaveBeenCalled();
 });
+
+test('Б-7: закупка 0 — мягкое предупреждение, сохранение проходит', async () => {
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '0');
+  expect(await screen.findByTestId('cost-purchase-warning')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '1');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ purchase: '0' })));
+});
+
+test('Б-7: огромная закупка и дата в будущем — предупреждения, сохранение проходит', async () => {
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '99 999 999');
+  expect(await screen.findByText(/Очень большая закупка за штуку/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '1');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Выбрать дату' }));
+  await fireEvent.changeText(screen.getByPlaceholderText('2026-11-19'), '2030-01-01');
+  expect(await screen.findByTestId('cost-future-warning')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ effective_from: '2030-01-01' })));
+});

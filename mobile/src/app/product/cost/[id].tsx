@@ -14,8 +14,9 @@ import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { minorToInput, previewProfitPerSale, priceGuardView, unitCostsFromInputs } from '@/lib/calc';
-import { formatMoney, formatPercentBp } from '@/lib/format';
+import { formatMoney, formatPercentBp, todayAlmaty } from '@/lib/format';
 import { dateProblem, moneyProblem, moneyProblemKey } from '@/lib/validation';
+import { ABOVE_PRICE_FACTOR, isFutureDate, purchaseWarning } from '@/lib/softWarnings';
 import { layout, sizes, spacing as sp } from '@/theme/tokens';
 
 type Mode = 'all' | 'today' | 'date';
@@ -89,6 +90,14 @@ export default function CostScreen() {
   const livePreview = econ ? previewProfitPerSale(econ, unitCosts) : null;
   // этап 2: минимальная цена и режим НДС — те же, что в карточке товара и на «Обзоре»
   const guard = priceGuardView(product.data?.price_guard);
+  // Б-7: мягкие предупреждения — сохранение не блокируют
+  const refPrice = econ?.avg_price_minor ?? product.data?.price_guard?.avg_price_minor ?? null;
+  const pWarn = purchaseWarning(purchase, refPrice);
+  const pWarnText = !pWarn ? null
+    : pWarn.kind === 'zero' ? t('softWarn.purchaseZero')
+    : pWarn.kind === 'abovePrice' ? t('softWarn.purchaseAbovePrice', { times: ABOVE_PRICE_FACTOR, price: formatMoney(pWarn.priceMinor) })
+    : t('softWarn.purchaseHuge');
+  const futureDate = mode === 'date' && isFutureDate(date, todayAlmaty());
 
   const submit = async () => {
     // Б-7: текст по причине — пусто, минус, лишние знаки после запятой, слишком много цифр, буквы
@@ -141,6 +150,7 @@ export default function CostScreen() {
           </Card>
         ) : null}
         <MoneyField label={t('cost.purchase')} value={purchase} onChangeText={(v) => { setPurchase(v); clearError(); }} error={fieldError('purchase')} />
+        {pWarnText && !fieldError('purchase') ? <SoftWarning text={pWarnText} testID="cost-purchase-warning" /> : null}
         <MoneyField label={t('cost.deliveryWh')} value={delivery} onChangeText={(v) => { setDelivery(v); clearError(); }} error={fieldError('delivery')} />
         <MoneyField label={t('cost.packaging')} value={packaging} onChangeText={(v) => { setPackaging(v); clearError(); }} error={fieldError('packaging')} />
         <MoneyField label={t('cost.other')} value={other} onChangeText={(v) => { setOther(v); clearError(); }} error={fieldError('other')} />
@@ -210,6 +220,7 @@ export default function CostScreen() {
           {mode === 'date' ? (
             <TextField value={date} onChangeText={(v) => { setDate(v); clearError(); }} placeholder="2026-11-19" keyboardType="numbers-and-punctuation" error={fieldError('date')} />
           ) : null}
+          {futureDate && !fieldError('date') ? <SoftWarning text={t('softWarn.futureDate', { date })} testID="cost-future-warning" /> : null}
         </View>
 
         <Card>
@@ -237,5 +248,15 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
       <Txt variant={strong ? 'headline' : 'subhead'} tone={strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
       <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right" style={{ flexShrink: 1, maxWidth: '60%' }}>{value}</Txt>
     </View>
+  );
+}
+
+// Б-7: мягкое предупреждение — жёлтым, с пометкой, что сохранить можно
+function SoftWarning({ text, testID }: { text: string; testID?: string }) {
+  const { t } = useI18n();
+  return (
+    <Txt variant="footnote" tone="warning" testID={testID} accessibilityLiveRegion="polite">
+      {text} {t('softWarn.canSave')}
+    </Txt>
   );
 }

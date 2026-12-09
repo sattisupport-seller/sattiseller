@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { FormError, useSendError } from '@/components/FormError';
+import { bufferHidesAll } from '@/lib/softWarnings';
 
 import { ApiError } from '@/api/client';
 import { useProducts, useShops, useStockAlerts, useStockList, useStockMutations, type StockItem } from '@/api/hooks';
@@ -164,6 +165,12 @@ export default function StockScreen() {
                 <View style={{ gap: spacing.sm }}>
                   {mode.kind === 'buffer' && <Txt variant="footnote" tone="secondary">{t('stock.bufferHint')}</Txt>}
                   <TextField label={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} accessibilityLabel={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} value={qty} onChangeText={setQty} keyboardType="number-pad" error={error ?? undefined} />
+                  {/* Б-7: мягкое предупреждение — буфер не меньше остатка, товар сразу снимется с продажи */}
+                  {mode.kind === 'buffer' && !error && /^\d+$/.test(qty.trim()) && bufferHidesAll(Number(qty.trim()), s?.current) ? (
+                    <Txt variant="footnote" tone="warning" testID="stock-buffer-warning">
+                      {t('softWarn.bufferHidesAll', { current: s?.current ?? 0 })} {t('softWarn.canSave')}
+                    </Txt>
+                  ) : null}
                   <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry ? () => { void submitQty(); } : null} />
                   <Button title={t('stock.save')} onPress={submitQty} loading={mut.inventory.isPending || mut.receipt.isPending || !!mut.buffer?.isPending} fullWidth />
                 </View>
