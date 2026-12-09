@@ -17,6 +17,7 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { sizes } from '@/theme/tokens';
 import { FormScroll } from '@/components/ui/Overlays';
+import { loginMethods } from '@/lib/loginMethods';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -26,7 +27,7 @@ const EMAIL_LOGIN = process.env.EXPO_PUBLIC_EMAIL_LOGIN === '1';
 const GOOGLE_IOS = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS;
 const GOOGLE_ANDROID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID;
 const GOOGLE_WEB = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB;
-const GOOGLE_CONFIGURED = Boolean(GOOGLE_IOS || GOOGLE_ANDROID || GOOGLE_WEB);
+const GOOGLE_IDS = { ios: GOOGLE_IOS, android: GOOGLE_ANDROID, web: GOOGLE_WEB };
 
 // Хук Google выбрасывает ошибку без идентификатора клиента для платформы (QA: из-за этого падал весь экран входа),
 // поэтому он вызывается только в этом компоненте и только когда идентификаторы заданы.
@@ -67,6 +68,7 @@ export default function Login() {
   // 1.19: галочка условий и политики — по умолчанию не отмечена; без неё вход не выполняется
   const [accepted, setAccepted] = useState(false);
   const config = useAppConfig();
+  const methods = loginMethods(Platform.OS, GOOGLE_IDS, appleAvailable, EMAIL_LOGIN);
 
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
@@ -164,7 +166,7 @@ export default function Login() {
             </Pressable>
           </View>
 
-          {appleAvailable ? (
+          {methods.apple ? (
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
               buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
@@ -175,18 +177,28 @@ export default function Login() {
           ) : null}
 
           {/* К-26: вход Apple есть только на iPhone — с Android тот же аккаунт открывается через Google */}
-          <Txt variant="footnote" tone="secondary" align="center">{t('login.androidHint')}</Txt>
+          {Platform.OS === 'ios' && methods.google ? (
+            <Txt variant="footnote" tone="secondary" align="center">{t('login.androidHint')}</Txt>
+          ) : null}
 
-          {GOOGLE_CONFIGURED ? (
+          {methods.google ? (
             <GoogleSignInButton
               disabled={busy || !accepted}
               onIdToken={(token) => { void finishSocial('google', token); }}
             />
-          ) : (
-            <Txt variant="footnote" tone="tertiary" align="center">{t('login.providerNotSet')}</Txt>
-          )}
+          ) : null}
 
-          {EMAIL_LOGIN ? (
+          {/* Б-7: ни одного способа входа (нет ключа Google для этой платформы, Apple нет, почта выключена) */}
+          {methods.none ? (
+            <View testID="login-no-method" style={{ gap: spacing.xs, padding: spacing.md, borderRadius: 12, backgroundColor: colors.surface }}>
+              <Txt variant="headline">{t('login.noMethodTitle')}</Txt>
+              <Txt variant="footnote" tone="secondary">
+                {Platform.OS === 'android' ? t('login.noMethodAndroid') : t('login.noMethodBody')}
+              </Txt>
+            </View>
+          ) : null}
+
+          {methods.email ? (
             <>
               <TextField
                 label={t('login.emailLabel')}
