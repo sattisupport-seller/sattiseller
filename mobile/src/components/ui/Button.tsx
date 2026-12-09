@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { hitSlop as slop, radii, sizes, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { Txt } from './Text';
@@ -22,15 +23,16 @@ type Props = {
   accessibilityHint?: string;
 };
 
-// Кнопки из docs/design.md, раздел 10.1: высота L 52, M 44, S 36.
-const HEIGHT: Record<ButtonSize, number> = { L: 52, M: 44, S: 36 };
-const RADIUS: Record<ButtonSize, number> = { L: 12, M: 12, S: 10 };
-const PADDING_X: Record<ButtonSize, number> = { L: 20, M: 16, S: 12 };
+// Кнопки (docs/design.md, 10.1). Минимальная высота L 52, M 48, S 44 (не меньше зоны нажатия);
+// при крупном шрифте кнопка растёт по высоте, текст переносится, а не обрезается.
+const HEIGHT: Record<ButtonSize, number> = { L: sizes.buttonL, M: sizes.buttonM, S: sizes.buttonS };
+const RADIUS: Record<ButtonSize, number> = { L: radii.md, M: radii.md, S: radii.sm };
+const PADDING_X: Record<ButtonSize, number> = { L: spacing.xl, M: spacing.lg, S: spacing.md };
 
 export function Button({
   title, onPress, variant = 'primary', size = 'L', icon, loading, disabled, fullWidth, style, accessibilityHint,
 }: Props) {
-  const { colors, spacing } = useTheme();
+  const { colors } = useTheme();
   const isDisabled = disabled || loading;
 
   const palette = paletteFor(variant, colors);
@@ -45,7 +47,7 @@ export function Button({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
       disabled={isDisabled}
-      hitSlop={6}
+      hitSlop={slop.sm}
       onPress={() => {
         Haptics.selectionAsync().catch(() => undefined);
         onPress();
@@ -53,7 +55,8 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         {
-          height: HEIGHT[size],
+          minHeight: HEIGHT[size],
+          paddingVertical: spacing.sm,
           borderRadius: RADIUS[size],
           paddingHorizontal: PADDING_X[size],
           backgroundColor: pressed && !isDisabled ? pressedBg(variant, colors) : bg,
@@ -65,7 +68,7 @@ export function Button({
     >
       <View style={[styles.row, { gap: spacing.sm }]}>
         {loading ? <ActivityIndicator color={fg} /> : icon}
-        <Txt variant={size === 'S' ? 'buttonS' : 'buttonL'} style={{ color: fg }} numeric={false}>
+        <Txt variant={size === 'S' ? 'buttonS' : 'buttonL'} style={{ color: fg, flexShrink: 1 }} align="center" numeric={false}>
           {title}
         </Txt>
       </View>
@@ -84,7 +87,7 @@ function paletteFor(variant: ButtonVariant, c: ReturnType<typeof useTheme>['colo
     case 'text':
       return { bg: 'transparent', fg: c.primary };
     case 'destructive':
-      return { bg: c.danger, fg: '#FFFFFF' };
+      return { bg: c.danger, fg: c.onPrimary };
     case 'destructiveText':
       return { bg: 'transparent', fg: c.danger };
   }
@@ -106,6 +109,6 @@ function pressedBg(variant: ButtonVariant, c: ReturnType<typeof useTheme>['color
 }
 
 const styles = StyleSheet.create({
-  base: { justifyContent: 'center', minWidth: 44 },
+  base: { justifyContent: 'center', minWidth: sizes.touch },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
 });

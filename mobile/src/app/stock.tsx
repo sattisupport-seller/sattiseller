@@ -1,11 +1,13 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { useProducts, useShops, useStockAlerts, useStockList, useStockMutations, type StockItem } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
+import { contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
+import { layout } from '@/theme/tokens';
 import { Sheet, useToast } from '@/components/ui/Overlays';
 import { Card } from '@/components/ui/Surfaces';
 import { Txt } from '@/components/ui/Text';
@@ -84,102 +86,104 @@ export default function StockScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}>
-      <Stack.Screen options={{ title: t('stock.title') }} />
-      {(alerts.data?.endingSoon?.length ?? 0) > 0 && (
-        <Card>
-          <Txt variant="headline">{t('stock.endingSoon')}</Txt>
-          {alerts.data!.endingSoon.map((s) => (
-            <Txt key={s.productId} variant="body">{s.name}: {t('stock.daysLeft', { days: s.daysLeft ?? 0 })}</Txt>
-          ))}
-        </Card>
-      )}
-      <Txt variant="footnote" tone="secondary">{t('stock.kaspiHint')}</Txt>
-      {presentation && (
-        <Card style={{ gap: spacing.xs }}>
-          <Txt variant="headline">{t('stock.previewTitle', { count: wouldDelist.length })}</Txt>
-          {wouldDelist.map((s) => <Txt key={s.productId} variant="body">{s.name} · {s.current} шт.</Txt>)}
-          <Txt variant="footnote" tone="secondary">{t('stock.previewNote')}</Txt>
-        </Card>
-      )}
-      {allProducts.length === 0 && <Txt variant="body" tone="secondary">{t('stock.empty')}</Txt>}
-      {allProducts.map((p) => {
-        const s = stockByProduct.get(p.product_id);
-        return (
-          <Card key={p.product_id}>
-            <Txt variant="headline">{p.name}</Txt>
-            <Txt variant="footnote" tone="secondary">{p.sku}</Txt>
-            {s ? (
-              <>
-                <Txt variant="body">{s.current} шт.{s.example ? ` · ${t('stock.example')}` : ''}</Txt>
-                {levelText(s) && <Txt variant="body" tone="danger">{levelText(s)}</Txt>}
-                {s.daysLeft !== null && s.current > 0 && <Txt variant="footnote" tone="secondary">{t('stock.daysLeft', { days: s.daysLeft })}</Txt>}
-                {(s.buffer ?? 0) > 0 && (
-                  <Txt variant="footnote" tone="secondary">{t('stock.bufferInfo', { buffer: s.buffer ?? 0, forSale: s.forSale ?? 0 })}</Txt>
-                )}
-                {(s.returning ?? 0) > 0 && (
-                  <View style={{ gap: spacing.xs }}>
-                    <Txt variant="footnote" tone="secondary">{t('stock.returning', { qty: s.returning ?? 0 })}</Txt>
-                    <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
-                      <Button title={t('stock.pickedUpOk')} size="S" variant="secondary"
-                        onPress={() => mut.pickedUp.mutate({ productId: p.product_id, qty: s.returning ?? 0, sellable: true })} />
-                      <Button title={t('stock.pickedUpDefect')} size="S" variant="text"
-                        onPress={() => mut.pickedUp.mutate({ productId: p.product_id, qty: s.returning ?? 0, sellable: false })} />
-                    </View>
-                  </View>
-                )}
-                {(s.pendingReturns ?? 0) > 0 && (
-                  <View style={{ gap: spacing.xs }}>
-                    <Txt variant="footnote" tone="secondary">{t('stock.confirmReturn', { qty: s.pendingReturns ?? 0 })}</Txt>
-                    <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
-                      <Button title={t('stock.returnBack')} size="S" variant="secondary"
-                        onPress={() => mut.confirmReturns.mutate({ productId: p.product_id, sellable: true })} />
-                      <Button title={t('stock.returnNotBack')} size="S" variant="text"
-                        onPress={() => mut.confirmReturns.mutate({ productId: p.product_id, sellable: false })} />
-                    </View>
-                  </View>
-                )}
-              </>
-            ) : (
-              <Txt variant="footnote" tone="secondary">{t('stock.empty')}</Txt>
-            )}
-            <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
-              <Button title={t('stock.inventory')} variant="secondary" onPress={() => setMode({ kind: 'inventory', productId: p.product_id, name: p.name })} />
-              <Button title={t('stock.receipt')} variant="secondary" onPress={() => setMode({ kind: 'receipt', productId: p.product_id, name: p.name })} />
-              {s && s.level === 'out' && !s.delisted && (
-                <Button title={t('stock.delist')} variant="text" onPress={() => setConfirmDelist(s)} />
-              )}
-              {s && s.delisted && <Button title={t('stock.relist')} variant="text" onPress={() => mut.relist.mutate(p.product_id)} />}
-              {s && <Button title={t('stock.buffer')} variant="text" onPress={() => { setMode({ kind: 'buffer', productId: p.product_id, name: p.name }); setQty(String(s.buffer ?? 0)); }} />}
-            </View>
-            {mode?.productId === p.product_id && (
-              <View style={{ gap: spacing.sm }}>
-                {mode.kind === 'buffer' && <Txt variant="footnote" tone="secondary">{t('stock.bufferHint')}</Txt>}
-                <TextField label={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} accessibilityLabel={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} value={qty} onChangeText={setQty} keyboardType="number-pad" error={error ?? undefined} />
-                <Button title={t('stock.save')} onPress={submitQty} loading={mut.inventory.isPending || mut.receipt.isPending || !!mut.buffer?.isPending} fullWidth />
-              </View>
-            )}
+    <KeyboardScreen>
+      <KeyboardScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }}>
+        <Stack.Screen options={{ title: t('stock.title') }} />
+        {(alerts.data?.endingSoon?.length ?? 0) > 0 && (
+          <Card>
+            <Txt variant="headline">{t('stock.endingSoon')}</Txt>
+            {alerts.data!.endingSoon.map((s) => (
+              <Txt key={s.productId} variant="body">{s.name}: {t('stock.daysLeft', { days: s.daysLeft ?? 0 })}</Txt>
+            ))}
           </Card>
-        );
-      })}
-      <Sheet visible={!!countFirst} onClose={() => setCountFirst(null)} title={t('stock.countFirst')}>
-        <Txt variant="body" tone="secondary">{t('stock.countFirstBody')}</Txt>
-        <Button
-          title={t('stock.countFirstBtn')}
-          onPress={() => {
-            if (!countFirst) return;
-            setPendingReceipt({ productId: countFirst.productId, qty: countFirst.qty });
-            setMode({ kind: 'inventory', productId: countFirst.productId, name: countFirst.name });
-            setCountFirst(null);
-          }}
-          fullWidth
-        />
-      </Sheet>
-      <Sheet visible={!!confirmDelist} onClose={() => setConfirmDelist(null)} title={t('stock.confirmDelistTitle')}>
-        <Txt variant="body" tone="secondary">{t('stock.confirmDelistBody')}</Txt>
-        <Button title={t('stock.confirmDelist')} onPress={doDelist} loading={mut.delist.isPending} fullWidth />
-        <Button title={t('stock.cancel')} variant="text" onPress={() => setConfirmDelist(null)} fullWidth />
-      </Sheet>
-    </ScrollView>
+        )}
+        <Txt variant="footnote" tone="secondary">{t('stock.kaspiHint')}</Txt>
+        {presentation && (
+          <Card style={{ gap: spacing.xs }}>
+            <Txt variant="headline">{t('stock.previewTitle', { count: wouldDelist.length })}</Txt>
+            {wouldDelist.map((s) => <Txt key={s.productId} variant="body">{s.name} · {s.current} шт.</Txt>)}
+            <Txt variant="footnote" tone="secondary">{t('stock.previewNote')}</Txt>
+          </Card>
+        )}
+        {allProducts.length === 0 && <Txt variant="body" tone="secondary">{t('stock.empty')}</Txt>}
+        {allProducts.map((p) => {
+          const s = stockByProduct.get(p.product_id);
+          return (
+            <Card key={p.product_id}>
+              <Txt variant="headline">{p.name}</Txt>
+              <Txt variant="footnote" tone="secondary">{p.sku}</Txt>
+              {s ? (
+                <>
+                  <Txt variant="body">{s.current} шт.{s.example ? ` · ${t('stock.example')}` : ''}</Txt>
+                  {levelText(s) && <Txt variant="body" tone="danger">{levelText(s)}</Txt>}
+                  {s.daysLeft !== null && s.current > 0 && <Txt variant="footnote" tone="secondary">{t('stock.daysLeft', { days: s.daysLeft })}</Txt>}
+                  {(s.buffer ?? 0) > 0 && (
+                    <Txt variant="footnote" tone="secondary">{t('stock.bufferInfo', { buffer: s.buffer ?? 0, forSale: s.forSale ?? 0 })}</Txt>
+                  )}
+                  {(s.returning ?? 0) > 0 && (
+                    <View style={{ gap: spacing.xs }}>
+                      <Txt variant="footnote" tone="secondary">{t('stock.returning', { qty: s.returning ?? 0 })}</Txt>
+                      <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+                        <Button title={t('stock.pickedUpOk')} size="S" variant="secondary"
+                          onPress={() => mut.pickedUp.mutate({ productId: p.product_id, qty: s.returning ?? 0, sellable: true })} />
+                        <Button title={t('stock.pickedUpDefect')} size="S" variant="text"
+                          onPress={() => mut.pickedUp.mutate({ productId: p.product_id, qty: s.returning ?? 0, sellable: false })} />
+                      </View>
+                    </View>
+                  )}
+                  {(s.pendingReturns ?? 0) > 0 && (
+                    <View style={{ gap: spacing.xs }}>
+                      <Txt variant="footnote" tone="secondary">{t('stock.confirmReturn', { qty: s.pendingReturns ?? 0 })}</Txt>
+                      <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+                        <Button title={t('stock.returnBack')} size="S" variant="secondary"
+                          onPress={() => mut.confirmReturns.mutate({ productId: p.product_id, sellable: true })} />
+                        <Button title={t('stock.returnNotBack')} size="S" variant="text"
+                          onPress={() => mut.confirmReturns.mutate({ productId: p.product_id, sellable: false })} />
+                      </View>
+                    </View>
+                  )}
+                </>
+              ) : (
+                <Txt variant="footnote" tone="secondary">{t('stock.empty')}</Txt>
+              )}
+              <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+                <Button title={t('stock.inventory')} variant="secondary" onPress={() => setMode({ kind: 'inventory', productId: p.product_id, name: p.name })} />
+                <Button title={t('stock.receipt')} variant="secondary" onPress={() => setMode({ kind: 'receipt', productId: p.product_id, name: p.name })} />
+                {s && s.level === 'out' && !s.delisted && (
+                  <Button title={t('stock.delist')} variant="text" onPress={() => setConfirmDelist(s)} />
+                )}
+                {s && s.delisted && <Button title={t('stock.relist')} variant="text" onPress={() => mut.relist.mutate(p.product_id)} />}
+                {s && <Button title={t('stock.buffer')} variant="text" onPress={() => { setMode({ kind: 'buffer', productId: p.product_id, name: p.name }); setQty(String(s.buffer ?? 0)); }} />}
+              </View>
+              {mode?.productId === p.product_id && (
+                <View style={{ gap: spacing.sm }}>
+                  {mode.kind === 'buffer' && <Txt variant="footnote" tone="secondary">{t('stock.bufferHint')}</Txt>}
+                  <TextField label={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} accessibilityLabel={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} value={qty} onChangeText={setQty} keyboardType="number-pad" error={error ?? undefined} />
+                  <Button title={t('stock.save')} onPress={submitQty} loading={mut.inventory.isPending || mut.receipt.isPending || !!mut.buffer?.isPending} fullWidth />
+                </View>
+              )}
+            </Card>
+          );
+        })}
+        <Sheet visible={!!countFirst} onClose={() => setCountFirst(null)} title={t('stock.countFirst')}>
+          <Txt variant="body" tone="secondary">{t('stock.countFirstBody')}</Txt>
+          <Button
+            title={t('stock.countFirstBtn')}
+            onPress={() => {
+              if (!countFirst) return;
+              setPendingReceipt({ productId: countFirst.productId, qty: countFirst.qty });
+              setMode({ kind: 'inventory', productId: countFirst.productId, name: countFirst.name });
+              setCountFirst(null);
+            }}
+            fullWidth
+          />
+        </Sheet>
+        <Sheet visible={!!confirmDelist} onClose={() => setConfirmDelist(null)} title={t('stock.confirmDelistTitle')}>
+          <Txt variant="body" tone="secondary">{t('stock.confirmDelistBody')}</Txt>
+          <Button title={t('stock.confirmDelist')} onPress={doDelist} loading={mut.delist.isPending} fullWidth />
+          <Button title={t('stock.cancel')} variant="text" onPress={() => setConfirmDelist(null)} fullWidth />
+        </Sheet>
+      </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }

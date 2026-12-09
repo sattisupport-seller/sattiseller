@@ -69,6 +69,75 @@ def _min_price_fixed_delivery(cost: int, rate_bp: int, delivery_net: int, vat_pa
     return price_t * 100
 
 
+def _price_guard(data: ShopData, facts: list[ItemFact], pid: str, s, period, ads: dict, vat_payer: bool,
+                 tax_bp: int | None) -> tuple[dict | None, dict | None]:
+    """Минимальная цена без убытка и подсказка о пороге доставки для одного товара (этап 2: одна функция
+    для «Обзора» и карточки товара — цифры совпадают). Формулы прежние (kaspi_tariffs)."""
+    today = period.end
+    unit_cost = unit_cost_on(data.versions.get(pid, []), today)
+    if unit_cost is None or s.sold_qty <= 0 or s.net_sales <= 0:
+        return None, None
+    unit_cost += round_half_up_div(ads.get(pid, 0), s.sold_qty)
+    price = round_half_up_div(s.net_sales, s.sold_qty) if not vat_payer else None
+    if price is None:  # плательщик НДС: net_sales без НДС — цену берём из фактов (с НДС)
+        gross = sum(f.unit_price * f.qty for f in facts if f.product_id == pid and f.is_sale
+                    and f.sale_day is not None and period.start <= f.sale_day <= period.end)
+        price = round_half_up_div(gross, s.sold_qty)
+    rate = _rate_for(data, s.product.category, today)
+    worst = promo_rate_bp(rate)
+    per_unit = _per_unit(facts, pid, period)
+    if per_unit["delivery"] > 0:
+        # фактическая доставка на единицу из заказов (неплательщик — с НДС, плательщик — без) точнее тарифа
+        fact_net = per_unit["delivery"] if vat_payer else without_vat(per_unit["delivery"])
+        min_price = _min_price_fixed_delivery(unit_cost, worst, fact_net, vat_payer, tax_bp)
+        worst_unit = unit_profit(price, unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp,
+                                 delivery_tariff_minor=fact_net)
+    else:  # доставку продавец не платил — прогноз по тарифу Kaspi и порогам суммы заказа
+        min_price = min_price_no_loss(unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp)
+        worst_unit = unit_profit(price, unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp)
+    row = {"product_id": pid, "sku": s.product.sku, "name": s.product.name, "sold_qty": s.sold_qty,
+           "avg_price_minor": price, "unit_cost_minor": unit_cost,
+           "profit_minor": s.profit, "margin_bp": s.margin_bp,
+           "per_unit": per_unit,
+           "worst_rate_bp": worst, "worst_unit_profit_minor": worst_unit.profit_minor,
+           "min_price_minor": min_price}
+    th = threshold_hint(price, unit_cost, rate, vat_payer=vat_payer, tax_bp=tax_bp)
+    hint = None if th is None else {
+        "product_id": pid, "name": s.product.name, "price_minor": price,
+        "threshold_tenge": th.threshold_tenge, "suggested_price_minor": th.suggested_price_minor,
+        "gain_per_order_minor": th.gain_minor}
+    return row, hint
+
+
+def product_price_guard(db: DbSession, data: ShopData, facts: list[ItemFact], product_id: str, now: datetime) -> dict:
+    """Для карточки товара: то же, что на «Обзоре» (30 дней), плюс склад и буфер автоснятия."""
+    from .stock import stock_states
+
+    shop = data.shop
+    period = resolve("30d", shop.timezone, now)
+    vat_payer = bool(getattr(shop, "vat_payer", False))
+    tax_bp = tax_rate_bp_on(data.tax_rates, period.end)
+    stats = product_stats(data, facts, period)
+    s = stats.get(product_id)
+    row = hint = None
+    if s is not None:
+        row, hint = _price_guard(data, facts, product_id, s, period, ads_by_product(data, facts, period),
+                                 vat_payer, tax_bp)
+    st = stock_states(db, shop, now).get(product_id)
+    return {
+        "period": {"from": period.start.isoformat(), "to": period.end.isoformat()},
+        "vat_payer": vat_payer,
+        "avg_price_minor": None if row is None else row["avg_price_minor"],
+        "min_price_minor": None if row is None else row["min_price_minor"],
+        "worst_rate_bp": None if row is None else row["worst_rate_bp"],
+        "threshold_hint": None if hint is None else {k: hint[k] for k in (
+            "threshold_tenge", "suggested_price_minor", "gain_per_order_minor")},
+        "stock": None if st is None else {
+            "current": st.current, "buffer": st.buffer, "for_sale": st.for_sale, "level": st.level,
+            "delisted": st.delisted, "example": st.example},
+    }
+
+
 def money_insights(db: DbSession, data: ShopData, facts: list[ItemFact], now: datetime) -> dict:
     from .stock import stock_states
 
@@ -82,40 +151,13 @@ def money_insights(db: DbSession, data: ShopData, facts: list[ItemFact], now: da
 
     leaks, hints = [], []
     for pid, s in stats.items():
-        unit_cost = unit_cost_on(data.versions.get(pid, []), today)
-        if unit_cost is None or s.sold_qty <= 0 or s.net_sales <= 0:
+        row, hint = _price_guard(data, facts, pid, s, period, ads, vat_payer, tax_bp)
+        if row is None:
             continue
-        unit_cost += round_half_up_div(ads.get(pid, 0), s.sold_qty)
-        price = round_half_up_div(s.net_sales, s.sold_qty) if not vat_payer else None
-        if price is None:  # плательщик НДС: net_sales без НДС — цену берём из фактов (с НДС)
-            gross = sum(f.unit_price * f.qty for f in facts if f.product_id == pid and f.is_sale
-                        and f.sale_day is not None and period.start <= f.sale_day <= period.end)
-            price = round_half_up_div(gross, s.sold_qty)
-        rate = _rate_for(data, s.product.category, today)
-        worst = promo_rate_bp(rate)
-        per_unit = _per_unit(facts, pid, period)
-        if per_unit["delivery"] > 0:
-            # фактическая доставка на единицу из заказов (неплательщик — с НДС, плательщик — без) точнее тарифа
-            fact_net = per_unit["delivery"] if vat_payer else without_vat(per_unit["delivery"])
-            min_price = _min_price_fixed_delivery(unit_cost, worst, fact_net, vat_payer, tax_bp)
-            worst_unit = unit_profit(price, unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp,
-                                     delivery_tariff_minor=fact_net)
-        else:  # доставку продавец не платил — прогноз по тарифу Kaspi и порогам суммы заказа
-            min_price = min_price_no_loss(unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp)
-            worst_unit = unit_profit(price, unit_cost, worst, vat_payer=vat_payer, tax_bp=tax_bp)
-        row = {"product_id": pid, "sku": s.product.sku, "name": s.product.name, "sold_qty": s.sold_qty,
-               "avg_price_minor": price, "unit_cost_minor": unit_cost,
-               "profit_minor": s.profit, "margin_bp": s.margin_bp,
-               "per_unit": per_unit,
-               "worst_rate_bp": worst, "worst_unit_profit_minor": worst_unit.profit_minor,
-               "min_price_minor": min_price}
         if s.profit is not None and (s.profit < 0 or (s.margin_bp is not None and s.margin_bp <= LEAK_MARGIN_BP)):
             leaks.append(row)
-        hint = threshold_hint(price, unit_cost, rate, vat_payer=vat_payer, tax_bp=tax_bp)
         if hint is not None:
-            hints.append({"product_id": pid, "name": s.product.name, "price_minor": price,
-                          "threshold_tenge": hint.threshold_tenge, "suggested_price_minor": hint.suggested_price_minor,
-                          "gain_per_order_minor": hint.gain_minor})
+            hints.append(hint)
     leaks.sort(key=lambda r: (r["profit_minor"], r["margin_bp"] if r["margin_bp"] is not None else 0))
     losing = [r for r in leaks if r["profit_minor"] < 0]
     hints.sort(key=lambda h: -h["gain_per_order_minor"])

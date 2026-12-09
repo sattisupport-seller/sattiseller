@@ -3,12 +3,14 @@ import { ScrollView, View } from 'react-native';
 
 import { useOrder } from '@/api/hooks';
 import { Badge, Card, GroupCard, ListRow, Section, type Tone } from '@/components/ui/Surfaces';
-import { ErrorState, Skeleton } from '@/components/ui/Overlays';
+import { ErrorState, Skeleton, contentColumn } from '@/components/ui/Overlays';
 import { Txt } from '@/components/ui/Text';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatDateTime, formatMoney, formatOrderNumber, todayAlmaty } from '@/lib/format';
+import { layout, radii, sizes, spacing as sp } from '@/theme/tokens';
+import { sumMinor } from '@/lib/calc';
 
 const STATUS_TONE: Record<string, Tone> = {
   completed: 'success', in_progress: 'info', pending: 'neutral', returned: 'warning', partial_return: 'warning', cancelled: 'danger',
@@ -27,8 +29,8 @@ export default function OrderScreen() {
   if (isLoading) {
     return (
       <View style={{ flex: 1, padding: spacing.lg, gap: spacing.md, backgroundColor: colors.bg }}>
-        <Skeleton height={28} width="50%" />
-        <Skeleton height={120} radius={16} />
+        <Skeleton height={sizes.skeletonTitle} width="50%" />
+        <Skeleton height={sizes.skeletonCard} radius={radii.lg} />
       </View>
     );
   }
@@ -36,14 +38,16 @@ export default function OrderScreen() {
     return <ErrorState title={t('common.errorTitle')} body={t('common.errorBody')} onRetry={() => refetch()} />;
   }
 
-  const gross = data.items.reduce((s, i) => s + i.gross_minor, 0);
-  const commission = data.items.reduce((s, i) => s + (i.commission_minor ?? 0), 0);
-  const landed = data.items.reduce((s, i) => s + (i.landed_minor ?? 0), 0);
+  const gross = sumMinor(data.items, (i) => i.gross_minor);
+  const commission = sumMinor(data.items, (i) => i.commission_minor ?? 0);
+  const landed = sumMinor(data.items, (i) => i.landed_minor ?? 0);
+  const delivery = sumMinor(data.items, (i) => i.delivery_minor ?? 0);
+  const tax = sumMinor(data.items, (i) => i.tax_minor ?? 0);
   const profitKnown = data.items.every((i) => i.profit_minor !== null);
-  const profit = data.items.reduce((s, i) => s + (i.profit_minor ?? 0), 0);
+  const profit = sumMinor(data.items, (i) => i.profit_minor ?? 0);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
+    <ScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }}>
       <View style={{ gap: spacing.sm }}>
         <Txt variant="title2" accessibilityRole="header">{formatOrderNumber(data.number)}</Txt>
         <Badge label={t(`orders.status.${data.status}` as never)} tone={STATUS_TONE[data.status] ?? 'neutral'} />
@@ -59,6 +63,7 @@ export default function OrderScreen() {
             <ListRow
               key={`${i.product_id}-${idx}`}
               title={i.name}
+              titleLines={3}
               subtitle={`${i.sku} · ${i.qty} × ${formatMoney(i.unit_price_minor)} = ${formatMoney(i.gross_minor)}`}
               onPress={() => router.push(`/product/${i.product_id}`)}
               last={idx === data.items.length - 1}
@@ -72,8 +77,12 @@ export default function OrderScreen() {
           <Row label={t('orderDetail.gross')} value={formatMoney(gross)} />
           <Row label={t('orderDetail.landed')} value={formatMoney(landed, 'none')} />
           <Row label={t('orderDetail.commission')} value={formatMoney(commission)} />
+          {/* Этап 2: доставка за счёт продавца входит в прибыль — без этой строки «Деньги по заказу» не сходились */}
+          {data.items.some((i) => i.delivery_minor != null) ? (
+            <Row label={t('productDetail.delivery')} value={formatMoney(delivery)} />
+          ) : null}
           {data.items.some((i) => i.tax_minor != null) ? (
-            <Row label={t('profit.steps.tax')} value={formatMoney(-data.items.reduce((s, i) => s + (i.tax_minor ?? 0), 0))} />
+            <Row label={t('profit.steps.tax')} value={formatMoney(-tax)} />
           ) : null}
           <Row label={t('orderDetail.profit')} value={profitKnown ? formatMoney(profit, 'auto') : '—'} strong tone={profitKnown && profit < 0 ? 'danger' : 'primary'} />
           <Txt variant="footnote" tone="tertiary">
@@ -104,9 +113,9 @@ export default function OrderScreen() {
 
 function Row({ label, value, strong, tone = 'primary' }: { label: string; value: string; strong?: boolean; tone?: 'primary' | 'danger' }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Txt variant={strong ? 'headline' : 'subhead'} tone={tone === 'danger' ? 'danger' : strong ? 'primary' : 'secondary'}>{label}</Txt>
-      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric tone={tone === 'danger' ? 'danger' : 'primary'}>{value}</Txt>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.md }}>
+      <Txt variant={strong ? 'headline' : 'subhead'} tone={tone === 'danger' ? 'danger' : strong ? 'primary' : 'secondary'} style={{ flex: 1 }}>{label}</Txt>
+      <Txt variant={strong ? 'headline' : 'bodyMedium'} numeric align="right" style={{ flexShrink: 1, maxWidth: '60%' }} tone={tone === 'danger' ? 'danger' : 'primary'}>{value}</Txt>
     </View>
   );
 }

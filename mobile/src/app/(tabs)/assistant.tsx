@@ -13,12 +13,13 @@ import { TabHeader } from '@/components/ui/Header';
 import { IconButton } from '@/components/ui/IconButton';
 import { Badge, Banner, Chip, GroupCard, ListRow, Section, type Tone } from '@/components/ui/Surfaces';
 import { Txt } from '@/components/ui/Text';
-import { Sheet, useToast } from '@/components/ui/Overlays';
+import { contentColumn, KEYBOARD_BEHAVIOR, Sheet, useToast } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { formatTimeAlmaty } from '@/lib/format';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { iconSize, hitSlop as slop, spacing as sp, radii as radiiT, sizes, typography } from '@/theme/tokens';
 
 type Msg =
   | { id: string; role: 'user'; text: string }
@@ -104,10 +105,10 @@ export default function AssistantScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>{/* К-36: на вкладке без шапки смещение не нужно — 90 давало пустую полосу над клавиатурой */}
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }} behavior={KEYBOARD_BEHAVIOR} keyboardVerticalOffset={0}>{/* К-36: на вкладке без шапки смещение не нужно — 90 давало пустую полосу над клавиатурой */}
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, paddingTop: spacing.sm }}
+        contentContainerStyle={{ ...contentColumn, paddingBottom: spacing.lg }}
         keyboardShouldPersistTaps="handled"
       >
         <TabHeader
@@ -116,10 +117,10 @@ export default function AssistantScreen() {
           right={
             <>
               <IconButton label={t('assistant.history')} onPress={() => setHistoryOpen(true)}>
-                <History size={22} color={colors.textSecondary} />
+                <History size={iconSize.lg} color={colors.textSecondary} />
               </IconButton>
               <IconButton label={t('assistant.newDialog')} onPress={startNew}>
-                <SquarePen size={22} color={colors.textSecondary} />
+                <SquarePen size={iconSize.lg} color={colors.textSecondary} />
               </IconButton>
             </>
           }
@@ -129,9 +130,9 @@ export default function AssistantScreen() {
         {!hasChat ? (
           <>
             <View style={{ gap: spacing.md, marginTop: spacing.md }}>
-              <ActionCard icon={<Sparkles size={22} color={colors.onPrimarySoft} />} title={t('assistant.cardAsk')} onPress={() => setInput('')} />
-              <ActionCard icon={<FileText size={22} color={colors.onPrimarySoft} />} title={t('assistant.cardProduct')} onPress={() => router.push('/assistant/product-draft')} />
-              <ActionCard icon={<MessageCircle size={22} color={colors.onPrimarySoft} />} title={t('assistant.cardReply')} onPress={() => router.push('/assistant/reply-draft')} />
+              <ActionCard icon={<Sparkles size={iconSize.lg} color={colors.onPrimarySoft} />} title={t('assistant.cardAsk')} onPress={() => setInput('')} />
+              <ActionCard icon={<FileText size={iconSize.lg} color={colors.onPrimarySoft} />} title={t('assistant.cardProduct')} onPress={() => router.push('/assistant/product-draft')} />
+              <ActionCard icon={<MessageCircle size={iconSize.lg} color={colors.onPrimarySoft} />} title={t('assistant.cardReply')} onPress={() => router.push('/assistant/reply-draft')} />
             </View>
             <Section title={t('assistant.examples')}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -148,7 +149,7 @@ export default function AssistantScreen() {
             m.role === 'user' ? (
               <View
                 key={m.id}
-                style={{ alignSelf: 'flex-end', maxWidth: '80%', backgroundColor: colors.primaryButton, borderRadius: 20, borderBottomRightRadius: 6, paddingVertical: 12, paddingHorizontal: 14 }}
+                style={{ alignSelf: 'flex-end', maxWidth: '80%', backgroundColor: colors.primaryButton, borderRadius: radiiT.xl, borderBottomRightRadius: radiiT.xs, paddingVertical: sp.md, paddingHorizontal: sp.md }}
               >
                 <Txt variant="body" tone="onPrimary">{m.text}</Txt>
               </View>
@@ -163,7 +164,7 @@ export default function AssistantScreen() {
             ),
           )}
           {ask.isPending ? (
-            <View style={{ alignSelf: 'flex-start', backgroundColor: colors.surface, borderRadius: 20, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: colors.border, padding: 14 }}>
+            <View style={{ alignSelf: 'flex-start', backgroundColor: colors.surface, borderRadius: radiiT.xl, borderBottomLeftRadius: radiiT.xs, borderWidth: 1, borderColor: colors.border, padding: sp.md }}>
               <Txt variant="footnote" tone="secondary">{t('assistant.typing')}</Txt>
             </View>
           ) : null}
@@ -183,10 +184,10 @@ export default function AssistantScreen() {
         {hasChat ? (
           <>
             {/* К-35 п.3: карточка и ответ покупателю — всегда под рукой, без возврата к началу чата */}
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Button title={t('assistant.cardProduct')} size="S" variant="secondary" icon={<FileText size={16} color={colors.textPrimary} />}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              <Button title={t('assistant.cardProduct')} size="S" variant="secondary" icon={<FileText size={iconSize.sm} color={colors.textPrimary} />}
                 onPress={() => router.push('/assistant/product-draft')} />
-              <Button title={t('assistant.cardReply')} size="S" variant="secondary" icon={<MessageCircle size={16} color={colors.textPrimary} />}
+              <Button title={t('assistant.cardReply')} size="S" variant="secondary" icon={<MessageCircle size={iconSize.sm} color={colors.textPrimary} />}
                 onPress={() => router.push('/assistant/reply-draft')} />
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -196,7 +197,7 @@ export default function AssistantScreen() {
         ) : null}
         <Txt variant="footnote" tone={remaining <= 5 ? 'warning' : 'tertiary'}>{t('assistant.remaining', { count: remaining })}</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
-          <View style={{ flex: 1, minHeight: 44, maxHeight: 120, backgroundColor: colors.surfaceAlt, borderRadius: radii.xl, paddingHorizontal: spacing.lg, justifyContent: 'center' }}>
+          <View style={{ flex: 1, minHeight: sizes.touch, maxHeight: sizes.chatInputMax, backgroundColor: colors.surfaceAlt, borderRadius: radii.xl, paddingHorizontal: spacing.lg, justifyContent: 'center' }}>
             <TextInput
               accessibilityLabel={t('assistant.placeholder')}
               value={input}
@@ -205,7 +206,7 @@ export default function AssistantScreen() {
               placeholderTextColor={colors.textTertiary}
               multiline
               maxLength={500}
-              style={{ color: colors.textPrimary, fontFamily: undefined, fontSize: 16, paddingVertical: 10 }}
+              style={{ color: colors.textPrimary, fontFamily: undefined, fontSize: typography.body.size, paddingVertical: sp.md }}
             />
           </View>
           <Pressable
@@ -213,9 +214,9 @@ export default function AssistantScreen() {
             accessibilityLabel={t('common.apply')}
             disabled={!input.trim() || ask.isPending}
             onPress={() => send(input)}
-            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: input.trim() ? colors.primaryButton : colors.surfaceAlt }}
+            style={{ width: sizes.touch, height: sizes.touch, borderRadius: sizes.touch / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: input.trim() ? colors.primaryButton : colors.surfaceAlt }}
           >
-            <Send size={20} color={input.trim() ? colors.onPrimary : colors.textDisabled} />
+            <Send size={iconSize.md} color={input.trim() ? colors.onPrimary : colors.textDisabled} />
           </Pressable>
         </View>
       </View>
@@ -230,7 +231,7 @@ export default function AssistantScreen() {
                 title={c.title}
                 subtitle={formatTimeAlmaty(c.created_at)}
                 right={
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('assistant.deleteDialog')} onPress={() => deleteConv.mutate(c.id)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('assistant.deleteDialog')} onPress={() => deleteConv.mutate(c.id)} hitSlop={slop.md}>
                     <Txt variant="footnote" tone="danger">{t('common.delete')}</Txt>
                   </Pressable>
                 }
@@ -275,7 +276,7 @@ function ActionCard({ icon, title, onPress }: { icon: ReactNode; title: string; 
       onPress={onPress}
       style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg }}
     >
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+      <View style={{ width: sizes.avatar, height: sizes.avatar, borderRadius: sizes.avatar / 2, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
       <Txt variant="headline" style={{ flex: 1 }}>{title}</Txt>
     </Pressable>
   );
@@ -289,17 +290,17 @@ function AnswerCard({ answer, onFlag, onUp, onDown }: { answer: AskAnswer; onFla
   const level = answer.confidence === 'high' ? t('assistant.levelHigh') : answer.confidence === 'medium' ? t('assistant.levelMedium') : t('assistant.levelLow');
   const action = answer.suggestedActions[0];
   return (
-    <View style={{ alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radii.xl, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md }}>
+    <View style={{ alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radii.xl, borderBottomLeftRadius: radiiT.xs, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md }}>
       <Txt variant="footnote" tone="secondary">{t('assistant.aiLabel')}</Txt>
       <Txt variant="body">{answer.renderedAnswer}</Txt>
 
       {answer.evidence.length > 0 ? (
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: sp.sm }}>
           <Txt variant="footnoteStrong" tone="secondary">{t('assistant.basis')}</Txt>
           {answer.evidence.map((e) => (
-            <View key={e.factId} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Txt variant="subhead" tone="secondary">{e.label}</Txt>
-              <Txt variant="headline" numeric>{e.text ?? String(e.value)}</Txt>
+            <View key={e.factId} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.md }}>
+              <Txt variant="subhead" tone="secondary" style={{ flex: 1 }}>{e.label}</Txt>
+              <Txt variant="headline" numeric align="right" style={{ flexShrink: 0, maxWidth: '50%' }}>{e.text ?? String(e.value)}</Txt>
             </View>
           ))}
         </View>
@@ -309,7 +310,7 @@ function AnswerCard({ answer, onFlag, onUp, onDown }: { answer: AskAnswer; onFla
 
       {answer.confidence ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' }}>
-          <Badge label={t('assistant.confidence', { level })} tone={tone} icon={<CircleAlert size={12} color={colors.textSecondary} />} />
+          <Badge label={t('assistant.confidence', { level })} tone={tone} icon={<CircleAlert size={iconSize.xs} color={colors.textSecondary} />} />
           {answer.confidenceReason ? <Txt variant="footnote" tone="tertiary">{answer.confidenceReason}</Txt> : null}
         </View>
       ) : null}
@@ -332,9 +333,9 @@ function AnswerCard({ answer, onFlag, onUp, onDown }: { answer: AskAnswer; onFla
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.md }}>
         <Txt variant="footnote" tone="tertiary" style={{ flex: 1 }}>{t('assistant.helpful')}</Txt>
-        <IconButton label={t('assistant.helpfulYes')} onPress={onUp}><ThumbsUp size={20} color={colors.textTertiary} /></IconButton>
-        <IconButton label={t('assistant.helpfulNo')} onPress={onDown}><ThumbsDown size={20} color={colors.textTertiary} /></IconButton>
-        <IconButton label={t('assistant.flag')} onPress={onFlag}><Flag size={20} color={colors.textTertiary} /></IconButton>
+        <IconButton label={t('assistant.helpfulYes')} onPress={onUp}><ThumbsUp size={iconSize.md} color={colors.textTertiary} /></IconButton>
+        <IconButton label={t('assistant.helpfulNo')} onPress={onDown}><ThumbsDown size={iconSize.md} color={colors.textTertiary} /></IconButton>
+        <IconButton label={t('assistant.flag')} onPress={onFlag}><Flag size={iconSize.md} color={colors.textTertiary} /></IconButton>
       </View>
     </View>
   );

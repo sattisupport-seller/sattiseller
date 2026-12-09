@@ -9,7 +9,7 @@ import { TabHeader } from '@/components/ui/Header';
 import { SearchField, Segmented } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Badge, Chip, GroupCard, ListRow, Section, type Tone } from '@/components/ui/Surfaces';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Overlays';
+import { EmptyState, ErrorState, Skeleton, contentColumn } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
@@ -17,6 +17,7 @@ import {
   formatCount, formatDayLabel, formatMoney, formatOrderNumber, formatPeriodRange, formatTimeAlmaty, todayAlmaty,
 } from '@/lib/format';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { layout, radii, sizes } from '@/theme/tokens';
 
 type Preset = '7d' | '30d' | '90d' | 'today';
 const STATUS_TONE: Record<string, Tone> = {
@@ -67,7 +68,7 @@ export default function OrdersScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm }}
+        contentContainerStyle={{ ...contentColumn, paddingBottom: layout.screenBottom }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={orders.isRefetching} onRefresh={() => { void orders.refetch(); }} tintColor={colors.primary} />}
       >
@@ -92,7 +93,9 @@ export default function OrdersScreen() {
           <SearchField value={query} onChangeText={setQuery} placeholder={t('orders.searchPlaceholder')} />
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: spacing.md, marginBottom: spacing.xs }}>
+        {/* Ряд фильтров до краёв экрана: последний чип не обрезается полем 16, видно, что ряд прокручивается */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: spacing.md, marginBottom: spacing.xs, marginHorizontal: -layout.screenX }}
+          contentContainerStyle={{ paddingHorizontal: layout.screenX }}>
           {STATUS_FILTER.map((f) => (
             <Chip key={f.labelKey} label={t(`orders.${f.labelKey}`)} selected={status === f.key} onPress={() => setStatus(f.key)} />
           ))}
@@ -100,7 +103,7 @@ export default function OrdersScreen() {
 
         {orders.isLoading ? (
           <View style={{ gap: spacing.md, marginTop: spacing.md }}>
-            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} height={64} radius={16} />)}
+            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} height={sizes.skeletonRow} radius={radii.lg} />)}
           </View>
         ) : null}
 

@@ -579,6 +579,7 @@ export function useStockMutations(shopId: string | null) {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['stock', shopId] });
     qc.invalidateQueries({ queryKey: ['stock-alerts', shopId] });
+    qc.invalidateQueries({ queryKey: ['product', shopId] });  // этап 2: остаток и буфер видны и в карточке товара
   };
   const receipt = useMutation({
     mutationFn: (v: { productId: string; qty: number }) =>

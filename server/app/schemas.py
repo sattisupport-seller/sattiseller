@@ -124,6 +124,7 @@ class OrderItemOut(BaseModel):
     gross_minor: int
     commission_minor: int | None
     commission_source: str
+    delivery_minor: int | None = None  # доставка покупателю за счёт продавца (уже входит в profit_minor)
     tax_minor: int | None = None
     tax_rate_bp: int | None = None
     landed_minor: int | None
@@ -200,6 +201,32 @@ class DailyUnitsOut(BaseModel):
     qty: int
 
 
+class ThresholdHintOut(BaseModel):
+    threshold_tenge: int
+    suggested_price_minor: int
+    gain_per_order_minor: int
+
+
+class ProductStockOut(BaseModel):
+    current: int
+    buffer: int = 0  # буфер автоснятия, по умолчанию 0
+    for_sale: int  # max(остаток − буфер, 0)
+    level: str | None = None  # out | t3 | t5 | t10
+    delisted: bool = False
+    example: bool = False
+
+
+class PriceGuardOut(BaseModel):
+    """Этап 2: то же, что «Обзор» (/money) за 30 дней, для одного товара."""
+    period: PeriodOut
+    vat_payer: bool
+    avg_price_minor: int | None = None
+    min_price_minor: int | None = None
+    worst_rate_bp: int | None = None
+    threshold_hint: ThresholdHintOut | None = None
+    stock: ProductStockOut | None = None
+
+
 class ProductDetailOut(BaseModel):
     product: ProductRowOut
     period: PeriodOut
@@ -210,6 +237,7 @@ class ProductDetailOut(BaseModel):
     returns: list[ProductReturnOut]
     data_complete: bool
     commission_note: str | None = None  # К-16.2: нет ставки комиссии для категории
+    price_guard: PriceGuardOut | None = None  # этап 2
 
 
 class MissingCostProductOut(BaseModel):

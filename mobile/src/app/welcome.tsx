@@ -11,6 +11,8 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { Card } from '@/components/ui/Surfaces';
 import { formatMoney } from '@/lib/format';
+import { iconSize, spacing as sp, sizes } from '@/theme/tokens';
+import { FormScroll } from '@/components/ui/Overlays';
 
 export default function Welcome() {
   const router = useRouter();
@@ -35,19 +37,19 @@ export default function Welcome() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
-      <View style={{ flex: 1, padding: spacing.lg, justifyContent: 'space-between' }}>
-        <View style={{ flex: 1, justifyContent: 'center', gap: spacing['2xl'] }}>
-          <View style={{ width: 280, alignSelf: 'center', gap: 8 }}>
-            <Card style={{ padding: spacing.lg, borderRadius: radii.xl, shadowColor: '#101828', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } }}>
+      <FormScroll gap={spacing['2xl']}>
+        <View style={{ flexGrow: 1, justifyContent: 'center', gap: spacing['2xl'] }}>
+          <View style={{ width: '100%', maxWidth: sizes.welcomeCard, alignSelf: 'center', gap: spacing.sm }}>
+            <Card style={{ padding: spacing.lg, borderRadius: radii.xl, shadowColor: colors.textPrimary, shadowOpacity: 0.12, shadowRadius: spacing['2xl'], shadowOffset: { width: 0, height: spacing.sm } }}>
               <Txt variant="subhead" tone="secondary">{t('overview.segProfit')}</Txt>
-              <Txt variant="kpi" numeric style={{ marginTop: 4 }}>{formatMoney(18240000, 'auto')}</Txt>
-              <View style={{ marginTop: spacing.md, height: 4, borderRadius: radii.full, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
-                <View style={{ width: '70%', height: 4, backgroundColor: colors.primary }} />
+              <Txt variant="kpi" numeric style={{ marginTop: sp.xs }}>{formatMoney(18240000, 'auto')}</Txt>
+              <View style={{ marginTop: spacing.md, height: sizes.progress, borderRadius: radii.full, backgroundColor: colors.primarySoft, overflow: 'hidden' }}>
+                <View style={{ width: '70%', height: sizes.progress, backgroundColor: colors.primary }} />
               </View>
             </Card>
-            <Card style={{ padding: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginLeft: 120 }}>
-              <TrendingUp size={20} color={colors.primary} />
-              <Txt variant="footnoteStrong">10 товаров без закупки</Txt>
+            <Card style={{ padding: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, alignSelf: 'flex-end', maxWidth: '85%' }}>
+              <TrendingUp size={iconSize.md} color={colors.primary} />
+              <Txt variant="footnoteStrong" style={{ flexShrink: 1 }}>10 товаров без закупки</Txt>
             </Card>
           </View>
           <View style={{ gap: spacing.md }}>
@@ -60,11 +62,11 @@ export default function Welcome() {
           {error ? <Txt variant="footnote" tone="danger" align="center">{error}</Txt> : null}
           <Button title={t('welcome.tryDemo')} onPress={tryDemo} loading={busy} fullWidth />
           <Button title={t('welcome.loginEmail')} onPress={() => router.push('/login')} variant="secondary" fullWidth
-            icon={<Mail size={20} color={colors.onPrimarySoft} />} />
+            icon={<Mail size={iconSize.md} color={colors.onPrimarySoft} />} />
           <Txt variant="footnote" tone="tertiary" align="center">{t('welcome.legal')}</Txt>
           <Txt variant="footnote" tone="tertiary" align="center">{t('welcome.independent')}</Txt>
         </View>
-      </View>
+      </FormScroll>
     </SafeAreaView>
   );
 }

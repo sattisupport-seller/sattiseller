@@ -3,7 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { useFeedback, useProductDraft } from '@/api/hooks';
@@ -13,11 +13,12 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
 import { Banner, Card, Chip, Section } from '@/components/ui/Surfaces';
-import { useToast } from '@/components/ui/Overlays';
+import { useToast, contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
 import { useSession } from '@/session/SessionProvider';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme/useTheme';
 import { filePart } from '@/api/upload';
+import { layout, sizes } from '@/theme/tokens';
 
 // К-20 п.2: фото с телефона бывают больше лимита сервера (5 МБ). Сжимаем до длинной стороны 1600 px в JPEG 0,7.
 async function shrinkPhoto(uri: string, width?: number, height?: number) {
@@ -96,92 +97,94 @@ export default function ProductDraftScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-      <TextField
-        label={t('assistant.productDraftFacts')}
-        value={facts}
-        onChangeText={(v) => { setFacts(v); setError(null); }}
-        placeholder={t('assistant.productDraftHint')}
-        multiline
-        minHeight={140}
-        maxLength={1000}
-        hint={`${facts.length}/1000`}
-        autoCapitalize="sentences"
-      />
+    <KeyboardScreen>
+        <KeyboardScrollView contentContainerStyle={{ ...contentColumn, paddingTop: spacing.lg, paddingBottom: layout.contentBottom, gap: spacing.md }} style={{ backgroundColor: colors.bg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+          <TextField
+            label={t('assistant.productDraftFacts')}
+            value={facts}
+            onChangeText={(v) => { setFacts(v); setError(null); }}
+            placeholder={t('assistant.productDraftHint')}
+            multiline
+            minHeight={sizes.textAreaLarge}
+            maxLength={1000}
+            hint={`${facts.length}/1000`}
+            autoCapitalize="sentences"
+          />
 
-      <Txt variant="subheadMedium" tone="secondary">{t('assistant.photos')}</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {photos.map((p, i) => (
-          <Pressable key={p.uri + i} accessibilityLabel={p.name} onPress={() => setPhotos((arr) => arr.filter((_, j) => j !== i))}
-            style={{ width: 72, height: 72, borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
-            <Image source={{ uri: p.uri }} style={{ width: 72, height: 72 }} />
-          </Pressable>
-        ))}
-        {photos.length < 5 ? (
-          <>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('assistant.takePhoto')} onPress={takePhoto}
-              style={{ width: 72, height: 72, borderRadius: radii.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt variant="footnote" tone="tertiary">{t('assistant.takePhoto')}</Txt>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('assistant.pickPhoto')} onPress={addPhoto}
-              style={{ width: 72, height: 72, borderRadius: radii.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt variant="footnote" tone="tertiary">{t('assistant.pickPhoto')}</Txt>
-            </Pressable>
-          </>
-        ) : null}
-      </View>
-
-      {error ? <Banner text={error} tone="danger" /> : null}
-
-      <Button title={t('assistant.makeDraft')} onPress={make} loading={draft.isPending} disabled={!facts.trim()} fullWidth />
-
-      {result ? (
-        <>
-          <Section title={t('assistant.titles')}>
-            {result.titles.map((title, i) => (
-              <Card key={i} style={{ gap: spacing.sm }}>
-                <Txt variant="bodyMedium">{title}</Txt>
-                <Button title={t('common.copy')} size="S" variant="secondary" onPress={() => copy(title)} />
-              </Card>
+          <Txt variant="subheadMedium" tone="secondary">{t('assistant.photos')}</Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {photos.map((p, i) => (
+              <Pressable key={p.uri + i} accessibilityLabel={p.name} onPress={() => setPhotos((arr) => arr.filter((_, j) => j !== i))}
+                style={{ width: sizes.thumbnail, height: sizes.thumbnail, borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
+                <Image source={{ uri: p.uri }} style={{ width: sizes.thumbnail, height: sizes.thumbnail }} />
+              </Pressable>
             ))}
-          </Section>
-          <Section title={t('assistant.description')}>
-            <Card style={{ gap: spacing.sm }}>
-              <Txt variant="body">{result.description}</Txt>
-              <Button title={t('common.copy')} size="S" variant="secondary" onPress={() => copy(result.description)} />
-            </Card>
-          </Section>
-          <Section title={t('assistant.characteristics')}>
-            <Card style={{ gap: spacing.sm }}>
-              {result.characteristics.map((c) => (
-                <View key={c.name} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
-                  <Txt variant="subhead" tone="secondary">{c.name}</Txt>
-                  <Txt variant="bodyMedium" tone={c.value === t('assistant.uncertain') ? 'warning' : 'primary'}>
-                    {c.value === 'Уточнить' ? t('assistant.uncertain') : c.value}
-                  </Txt>
-                </View>
-              ))}
-            </Card>
-          </Section>
-          {result.warnings.map((w) => <Banner key={w} text={w} tone="info" />)}
-          {/* Google Play: жалоба на созданный ИИ текст — прямо в приложении */}
-          {(result as { generatedBy?: string }).generatedBy !== 'template' ? (
-            <Button
-              title={flagged ? t('assistant.flagSent') : t('assistant.flagDraft')}
-              variant="text"
-              disabled={flagged || !shopId}
-              onPress={() => {
-                if (!shopId) return;
-                feedback.mutate({ shop_id: shopId, turn_id: null, kind: 'flag', reason: 'product_draft' });
-                setFlagged(true);
-                toast.show(t('assistant.flagSent'));
-              }}
-              fullWidth
-            />
+            {photos.length < 5 ? (
+              <>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('assistant.takePhoto')} onPress={takePhoto}
+                  style={{ width: sizes.thumbnail, height: sizes.thumbnail, borderRadius: radii.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt variant="footnote" tone="tertiary">{t('assistant.takePhoto')}</Txt>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('assistant.pickPhoto')} onPress={addPhoto}
+                  style={{ width: sizes.thumbnail, height: sizes.thumbnail, borderRadius: radii.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt variant="footnote" tone="tertiary">{t('assistant.pickPhoto')}</Txt>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+
+          {error ? <Banner text={error} tone="danger" /> : null}
+
+          <Button title={t('assistant.makeDraft')} onPress={make} loading={draft.isPending} disabled={!facts.trim()} fullWidth />
+
+          {result ? (
+            <>
+              <Section title={t('assistant.titles')}>
+                {result.titles.map((title, i) => (
+                  <Card key={i} style={{ gap: spacing.sm }}>
+                    <Txt variant="bodyMedium">{title}</Txt>
+                    <Button title={t('common.copy')} size="S" variant="secondary" onPress={() => copy(title)} />
+                  </Card>
+                ))}
+              </Section>
+              <Section title={t('assistant.description')}>
+                <Card style={{ gap: spacing.sm }}>
+                  <Txt variant="body">{result.description}</Txt>
+                  <Button title={t('common.copy')} size="S" variant="secondary" onPress={() => copy(result.description)} />
+                </Card>
+              </Section>
+              <Section title={t('assistant.characteristics')}>
+                <Card style={{ gap: spacing.sm }}>
+                  {result.characteristics.map((c) => (
+                    <View key={c.name} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}>
+                      <Txt variant="subhead" tone="secondary" style={{ flex: 1 }}>{c.name}</Txt>
+                      <Txt variant="bodyMedium" tone={c.value === t('assistant.uncertain') ? 'warning' : 'primary'}>
+                        {c.value === 'Уточнить' ? t('assistant.uncertain') : c.value}
+                      </Txt>
+                    </View>
+                  ))}
+                </Card>
+              </Section>
+              {result.warnings.map((w) => <Banner key={w} text={w} tone="info" />)}
+              {/* Google Play: жалоба на созданный ИИ текст — прямо в приложении */}
+              {(result as { generatedBy?: string }).generatedBy !== 'template' ? (
+                <Button
+                  title={flagged ? t('assistant.flagSent') : t('assistant.flagDraft')}
+                  variant="text"
+                  disabled={flagged || !shopId}
+                  onPress={() => {
+                    if (!shopId) return;
+                    feedback.mutate({ shop_id: shopId, turn_id: null, kind: 'flag', reason: 'product_draft' });
+                    setFlagged(true);
+                    toast.show(t('assistant.flagSent'));
+                  }}
+                  fullWidth
+                />
+              ) : null}
+              <Button title={t('assistant.copyAll')} onPress={copyAll} fullWidth />
+            </>
           ) : null}
-          <Button title={t('assistant.copyAll')} onPress={copyAll} fullWidth />
-        </>
-      ) : null}
-    </ScrollView>
+        </KeyboardScrollView>
+    </KeyboardScreen>
   );
 }
