@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useCommissions, useSaveCommission } from '@/api/hooks';
-import { ApiError } from '@/api/client';
+import { FormError, useSendError } from '@/components/FormError';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
@@ -25,8 +25,10 @@ export default function CommissionsScreen() {
   const [category, setCategory] = useState<string | null>(null);
   const [rate, setRate] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const send = useSendError();
 
   const submit = async () => {
+    send.clear();
     if (!category) return;
     if (!/^\d{1,3}([.,]\d{1,2})?$/.test(rate.trim())) {
       setError(t('common.errorBody'));
@@ -38,7 +40,7 @@ export default function CommissionsScreen() {
       setCategory(null);
       setRate('');
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      send.fail(e);
     }
   };
 
@@ -80,6 +82,7 @@ export default function CommissionsScreen() {
           <Card style={{ gap: spacing.md }}>
             <Txt variant="title3">{category}</Txt>
             <TextField label={t('settings.rate')} value={rate} onChangeText={(v) => { setRate(v); setError(null); }} keyboardType="decimal-pad" error={error} />
+            <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry && !save.isPending ? () => { void submit(); } : null} />
             <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
             <Button title={t('common.cancel')} variant="text" onPress={() => setCategory(null)} />
           </Card>

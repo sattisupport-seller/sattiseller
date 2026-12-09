@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useDeleteExpense, useExpenses, useProducts, useSaveExpense } from '@/api/hooks';
-import { ApiError } from '@/api/client';
+import { FormError, useSendError } from '@/components/FormError';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, SearchField, Segmented, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
@@ -36,6 +36,7 @@ export default function ExpensesScreen() {
   const [from, setFrom] = useState(today.slice(0, 8) + '01');
   const [to, setTo] = useState(today);
   const [error, setError] = useState<string | null>(null);
+  const send = useSendError();
   // К-38 (владелец 7.12): реклама конкретного товара; null — на все товары по доле продаж
   const [product, setProduct] = useState<{ id: string; name: string } | null>(null);
   const [picking, setPicking] = useState(false);
@@ -44,6 +45,7 @@ export default function ExpensesScreen() {
   const productItems = products.data?.pages.flatMap((p) => p.items).slice(0, 30) ?? [];
 
   const submit = async () => {
+    send.clear();
     const raw = amount.replace(/\s/g, '');
     if (mode === 'percent') {
       const pct = Number(raw.replace(',', '.'));
@@ -58,7 +60,7 @@ export default function ExpensesScreen() {
       setAmount('');
       setError(null);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      send.fail(e);
     }
   };
 
@@ -142,6 +144,7 @@ export default function ExpensesScreen() {
             <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodFrom')} value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" /></View>
             <View style={{ flexGrow: 1, flexBasis: sizes.dateField }}><TextField label={t('settings.periodTo')} value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" /></View>
           </View>
+          <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry && !save.isPending ? () => { void submit(); } : null} />
           <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
         </Card>
       </KeyboardScrollView>

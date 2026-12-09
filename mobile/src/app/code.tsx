@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { apiErrorText } from '@/api/errorText';
 
 import { Button } from '@/components/ui/Button';
 import { Txt } from '@/components/ui/Text';
@@ -54,7 +55,7 @@ export default function Code() {
       setSeconds(60);
       setError(null);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.networkError'));
+      setError(apiErrorText(e, t));
     }
   };
 

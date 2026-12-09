@@ -68,3 +68,28 @@ test('закупка с запятой и доставка сохраняютс�
     stock_qty: 0,
   }));
 });
+
+test('Б-7: без сети — понятный текст по-русски и «Повторить», повтор отправляет снова', async () => {
+  const { ApiError } = require('@/api/client');
+  mockSave.mockRejectedValueOnce(new ApiError(0, 'network', 'TypeError: fetch failed: java.net.ConnectException'));
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '2800');
+  await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '5');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  expect(await screen.findByText(/Нет связи с сервером — изменения не сохранены/)).toBeTruthy();
+  expect(screen.queryByText(/ConnectException/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Повторить' }));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.queryByText(/Нет связи с сервером/)).toBeNull());
+});
+
+test('Б-7: отказ сервера (422) — его текст без «Повторить»', async () => {
+  const { ApiError } = require('@/api/client');
+  mockSave.mockRejectedValueOnce(new ApiError(422, 'validation', 'Дата начала раньше первой продажи'));
+  await renderScreen();
+  await fireEvent.changeText(screen.getByLabelText('Закупка'), '2800');
+  await fireEvent.changeText(screen.getByLabelText('Остаток сейчас, шт.'), '5');
+  await fireEvent.press(screen.getByRole('button', { name: 'Сохранить' }));
+  expect(await screen.findByText('Дата начала раньше первой продажи')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
+});

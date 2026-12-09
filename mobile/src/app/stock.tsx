@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { FormError, useSendError } from '@/components/FormError';
 
 import { ApiError } from '@/api/client';
 import { useProducts, useShops, useStockAlerts, useStockList, useStockMutations, type StockItem } from '@/api/hooks';
@@ -33,6 +34,7 @@ export default function StockScreen() {
   const [mode, setMode] = useState<Mode>(null);
   const [qty, setQty] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const send = useSendError();
   const [confirmDelist, setConfirmDelist] = useState<StockItem | null>(null);
   // Первый приход без инвентаризации: сначала остаток (можно 0), потом приход (К-4)
   const [countFirst, setCountFirst] = useState<{ productId: string; name: string; qty: number } | null>(null);
@@ -50,6 +52,7 @@ export default function StockScreen() {
     const min = mode?.kind === 'receipt' ? 1 : 0;
     if (!mode || raw === '' || !Number.isInteger(n) || n < min) return setError(t('stock.invalid'));
     setError(null);
+    send.clear();
     try {
       if (mode.kind === 'receipt') await mut.receipt.mutateAsync({ productId: mode.productId, qty: n });
       else if (mode.kind === 'buffer') await mut.buffer.mutateAsync({ productId: mode.productId, buffer: n });
@@ -69,7 +72,8 @@ export default function StockScreen() {
         setMode(null);
         return;
       }
-      setError(t('stock.invalid'));
+      // Б-7: сбой связи или отказ сервера — не «неверное число»
+      send.fail(e);
     }
   };
 
@@ -159,6 +163,7 @@ export default function StockScreen() {
                 <View style={{ gap: spacing.sm }}>
                   {mode.kind === 'buffer' && <Txt variant="footnote" tone="secondary">{t('stock.bufferHint')}</Txt>}
                   <TextField label={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} accessibilityLabel={mode.kind === 'buffer' ? t('stock.bufferLabel') : t('stock.qtyLabel')} value={qty} onChangeText={setQty} keyboardType="number-pad" error={error ?? undefined} />
+                  <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry ? () => { void submitQty(); } : null} />
                   <Button title={t('stock.save')} onPress={submitQty} loading={mut.inventory.isPending || mut.receipt.isPending || !!mut.buffer?.isPending} fullWidth />
                 </View>
               )}

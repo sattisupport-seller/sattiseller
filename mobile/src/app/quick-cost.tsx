@@ -4,7 +4,7 @@ import { Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBulkCost, useMissingCosts, type UnconfiguredProduct } from '@/api/hooks';
-import { ApiError } from '@/api/client';
+import { FormError, useSendError } from '@/components/FormError';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, TextField } from '@/components/ui/Inputs';
 import { EmptyState, ErrorState, Skeleton, useToast, contentColumn, KeyboardScreen, KeyboardScrollView } from '@/components/ui/Overlays';
@@ -31,6 +31,7 @@ export default function QuickCostScreen() {
   const [stocks, setStocks] = useState<Record<string, string>>({});
   const [applyAll, setApplyAll] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const send = useSendError();
 
   const items = missing.data?.items ?? [];
   const needsCost = (i: UnconfiguredProduct) => i.needs_cost !== false;
@@ -48,6 +49,7 @@ export default function QuickCostScreen() {
       return;
     }
     if (filled.length === 0) return;
+    send.clear();
     try {
       await save.mutateAsync({
         items: filled.map((i) => ({
@@ -60,7 +62,7 @@ export default function QuickCostScreen() {
       toast.show(t('quickCost.saved'));
       router.back();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      send.fail(e);
     }
   };
 
@@ -123,6 +125,7 @@ export default function QuickCostScreen() {
         </Card>
 
         {error ? <Txt variant="footnote" tone="danger">{error}</Txt> : null}
+        <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry && !save.isPending ? () => { void submit(); } : null} />
 
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: spacing.lg + insets.bottom, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.divider }}>
           <Button

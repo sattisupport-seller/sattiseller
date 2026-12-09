@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useMissingCosts, useProduct, useSaveCost, useCancelCost, type CostInput } from '@/api/hooks';
-import { ApiError } from '@/api/client';
+import { apiErrorText, isRetryable } from '@/api/errorText';
+import { FormError } from '@/components/FormError';
 import { Button } from '@/components/ui/Button';
 import { MoneyField, TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
@@ -48,6 +49,8 @@ export default function CostScreen() {
   const [mode, setMode] = useState<Mode>('all');
   const [date, setDate] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Б-7: ошибка отправки (нет сети, сервер) — отдельно от ошибки поля, с «Повторить»
+  const [sendError, setSendError] = useState<{ text: string; retry: boolean } | null>(null);
   const soldCount = product.data?.product.sold_qty ?? 0;
   // К-38: поля открываются с текущими затратами — поправить одну цифру, не вводя остальные заново
   const current = product.data?.current_cost ?? null;
@@ -109,6 +112,7 @@ export default function CostScreen() {
       stock_qty: needsStock ? Number(stockValue.trim()) : null,
     };
     setError(null);
+    setSendError(null);
     try {
       const created = await save.mutateAsync(body);
       toast.show(t('cost.saved'), {
@@ -117,7 +121,7 @@ export default function CostScreen() {
       });
       router.back();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      setSendError({ text: apiErrorText(e, t), retry: isRetryable(e) });
     }
   };
 
@@ -208,9 +212,11 @@ export default function CostScreen() {
         </Card>
 
         {/* Ошибка повторяется у кнопки: верхнее поле могло уйти за экран, и нажатие выглядело «ничего не произошло» */}
-        {error ? (
-          <Txt variant="footnote" tone="danger" accessibilityLiveRegion="polite" accessibilityRole="alert">{error}</Txt>
-        ) : null}
+        <FormError
+          text={sendError?.text ?? error}
+          onRetry={sendError?.retry && !save.isPending ? () => { void submit(); } : null}
+          testID="cost-send-error"
+        />
         <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
       </KeyboardScrollView>
     </KeyboardScreen>

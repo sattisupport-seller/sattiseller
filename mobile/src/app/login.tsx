@@ -6,6 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { apiErrorText } from '@/api/errorText';
 
 import { useAppConfig } from '@/api/hooks';
 import { Button } from '@/components/ui/Button';
@@ -82,7 +83,7 @@ export default function Login() {
       await signInWithIdToken(provider, idToken, nonce, accepted);
       router.replace('/');
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('login.socialFailed'));
+      setError(e instanceof ApiError ? apiErrorText(e, t) : t('login.socialFailed'));
     } finally {
       setBusy(false);
     }
@@ -110,7 +111,7 @@ export default function Login() {
     } catch (e) {
       // Отмена пользователем — не ошибка.
       const code = (e as { code?: string }).code;
-      if (code !== 'ERR_REQUEST_CANCELED') setError(e instanceof ApiError ? e.message : t('login.socialFailed'));
+      if (code !== 'ERR_REQUEST_CANCELED') setError(e instanceof ApiError ? apiErrorText(e, t) : t('login.socialFailed'));
     } finally {
       setBusy(false);
     }
@@ -133,7 +134,7 @@ export default function Login() {
       router.push({ pathname: '/code', params: { email: value, accepted: '1' } });
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) setError(t('login.tooMany'));
-      else setError(e instanceof ApiError ? e.message : t('common.networkError'));
+      else setError(apiErrorText(e, t));
     } finally {
       setBusy(false);
     }

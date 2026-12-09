@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { useSaveTax, useSetVatPayer, useShops, useTax } from '@/api/hooks';
-import { ApiError } from '@/api/client';
+import { FormError, useSendError } from '@/components/FormError';
+import { apiErrorText } from '@/api/errorText';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Inputs';
 import { Txt } from '@/components/ui/Text';
@@ -28,6 +29,7 @@ export default function TaxScreen() {
   const [draft, setDraft] = useState<{ enabled: boolean; rate: string } | null>(null);
   const [from, setFrom] = useState<'all' | 'today'>('all');
   const [error, setError] = useState<string | null>(null);
+  const send = useSendError();
 
   if (tax.isLoading) return <View style={{ padding: spacing.lg, gap: spacing.md }}><Skeleton height={sizes.skeletonRow} radius={radii.lg} /></View>;
   if (tax.isError) return <ErrorState title={t('common.errorTitle')} onRetry={() => tax.refetch()} />;
@@ -39,6 +41,7 @@ export default function TaxScreen() {
   };
 
   const submit = async () => {
+    send.clear();
     setError(null);
     if (view.enabled && !/^(30([.,]0)?|([0-2]?\d)([.,]\d)?)$/.test(view.rate.trim())) {
       setError(t('tax.invalid'));
@@ -54,7 +57,7 @@ export default function TaxScreen() {
       setDraft(null);
       setFrom('all');
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.unknownError'));
+      send.fail(e);
     }
   };
 
@@ -75,7 +78,7 @@ export default function TaxScreen() {
                   await setVat.mutateAsync(v);
                   toast.show(t('tax.vatPayerSaved'));
                 } catch (e) {
-                  toast.show(e instanceof ApiError ? e.message : t('common.unknownError'));
+                  toast.show(apiErrorText(e, t));
                 }
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
@@ -115,6 +118,7 @@ export default function TaxScreen() {
           ) : null}
           {!view.enabled && error ? <Txt variant="footnote" tone="danger">{error}</Txt> : null}
 
+          <FormError text={send.sendError?.text ?? null} onRetry={send.sendError?.retry && !save.isPending ? () => { void submit(); } : null} />
           <Button title={t('common.save')} onPress={submit} loading={save.isPending} fullWidth />
         </Card>
 
