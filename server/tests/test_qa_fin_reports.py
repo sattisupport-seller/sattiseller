@@ -251,7 +251,6 @@ def test_zero_qty_line_in_report():
     assert product_stats(data, facts, period())["A"].profit == 0
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-4: карточка товара падает (деление на ноль) на позиции с qty = 0")
 def test_product_detail_zero_qty_does_not_crash():
     from app.reports import product_detail
 
@@ -263,8 +262,6 @@ def test_product_detail_zero_qty_does_not_crash():
     assert detail["economics"] is None or detail["economics"]["avg_price_minor"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-4: карточка товара падает (деление на ноль), если все полные продажи "
-                                       "товара в периоде — по цене 0 ₸ (подарок/бонус)")
 def test_product_detail_zero_price_sales_do_not_crash():
     from app.reports import product_detail
 
@@ -535,7 +532,7 @@ def test_product_detail_economics_packaging_split_sums_to_landed():
 # ------------------------------------------------------------------------------------------------------------------
 
 def test_price_guard_avg_price_ignores_returns():
-    from app.insights import _price_guard
+    from app.insights import _period_sales, _price_guard
     from app.reports import ads_by_product, product_stats
 
     s = Shop().rate("cat", 1250).product("A", cost=2000 * T)
@@ -545,12 +542,12 @@ def test_price_guard_avg_price_ignores_returns():
     data, facts = s.build()
     p = period(date(2026, 11, 1), date(2026, 11, 30))
     st = product_stats(data, facts, p)["A"]
-    row, _hint = _price_guard(data, facts, "A", st, p, ads_by_product(data, facts, p), False, None)
+    row, _hint = _price_guard(data, _period_sales(facts, p), "A", st, p, ads_by_product(data, facts, p), False, None)
     assert row["avg_price_minor"] == 5000 * T
 
 
 def test_price_guard_survives_extreme_rates():
-    from app.insights import _price_guard
+    from app.insights import _period_sales, _price_guard
     from app.reports import ads_by_product, product_stats
 
     s = Shop().rate("cat", 9_000).product("A", cost=100 * T).tax(1_500)
@@ -559,7 +556,7 @@ def test_price_guard_survives_extreme_rates():
     data, facts = s.build()
     p = period(date(2026, 11, 1), date(2026, 11, 30))
     st = product_stats(data, facts, p)["A"]
-    row, _ = _price_guard(data, facts, "A", st, p, ads_by_product(data, facts, p), False, 1_500)
+    row, _ = _price_guard(data, _period_sales(facts, p), "A", st, p, ads_by_product(data, facts, p), False, 1_500)
     assert row is not None and row["min_price_minor"] is None
 
 
