@@ -16,7 +16,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from openpyxl import Workbook
 from openpyxl.styles import Font
 from sqlalchemy import select
-from sqlalchemy.orm import Session as DbSession
+from sqlalchemy.orm import Session as DbSession, selectinload
 
 from .models import (
     order_display_number,
@@ -25,6 +25,7 @@ from .models import (
     CommissionPreset,
     ExpenseEntry,
     Order,
+    OrderItem,
     Product,
     ProductCostVersion,
     Shop,
@@ -199,7 +200,9 @@ def _shop_workbook(db: DbSession, shops: list[Shop]) -> bytes:
                           _money(v.delivery_to_warehouse_minor), _money(v.packaging_minor), _money(v.other_minor),
                           v.effective_from.isoformat() if v.effective_from else "", v.source,
                           "отменена" if v.cancelled else "действует"])
-        for o in db.scalars(select(Order).where(Order.shop_id == shop.id)).all():
+        # QA-PERF-4: позиции и возвраты — тремя запросами на магазин, а не запросом на каждый заказ и позицию
+        for o in db.scalars(select(Order).where(Order.shop_id == shop.id)
+                            .options(selectinload(Order.items).selectinload(OrderItem.returns))).all():
             for item in o.items:
                 p = pmap.get(item.product_id)
                 orders.append([shop.name, order_display_number(o), o.status, o.created_at.isoformat(),

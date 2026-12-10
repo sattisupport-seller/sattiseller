@@ -93,8 +93,6 @@ def test_screen_query_count_does_not_grow_with_orders(client, path):
     assert big <= small + 2, f"{path}: {small} запросов на 5 заказов, {big} на 60 — похоже на N+1"
 
 
-@pytest.mark.xfail(strict=True, reason="QA-PERF-4: /me/export (_shop_workbook) читает позиции и возвраты "
-                                      "ленивой загрузкой по каждому заказу и позиции — N+1")
 def test_user_export_query_count_does_not_grow_with_orders(client):
     _small_id, small_h = _shop(5)
     _big_id, big_h = _shop(60)
