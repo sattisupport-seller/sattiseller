@@ -861,8 +861,8 @@ def product_detail(data: ShopData, facts: list[ItemFact], product: Product, peri
 
     econ = None
     done = [f for f in sold_in if f.complete]
-    if done:
-        units = sum(f.qty for f in done)
+    units = sum(f.qty for f in done)
+    if done and units > 0:  # QA-FIN-4: позиции с qty = 0 — экономики одной продажи нет, а не 500
         # К-37 (30.11, владелец): «в экономике одной продажи должна минусоваться упаковка» — она и вычиталась
         # (в составе себестоимости), но была скрыта в строке «Закупка и доставка до склада». Теперь — отдельно.
         pack = other = mkt = 0
@@ -885,8 +885,9 @@ def product_detail(data: ShopData, facts: list[ItemFact], product: Product, peri
             "other_cost_minor": other_u,
             "marketing_minor": mkt_u + ads_u,  # К-38: свой маркетинг на штуку + реклама из «Расходов»
             "ads_minor": ads_u,
-            "commission_bp": round_half_up_div(sum(f.commission or 0 for f in done) * 10_000,
-                                               sum(f.gross for f in done)),
+            # QA-FIN-4: продажи по цене 0 ₸ — доля комиссии от нулевой выручки не определена
+            "commission_bp": (round_half_up_div(sum(f.commission or 0 for f in done) * 10_000,
+                                                sum(f.gross for f in done)) if sum(f.gross for f in done) else None),
             "commission_minor": round_half_up_div(sum(f.commission or 0 for f in done), units),
             "delivery_minor": round_half_up_div(sum(f.delivery or 0 for f in done), units),
             "tax_minor": (round_half_up_div(sum(f.tax for f in done), units)

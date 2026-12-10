@@ -2212,7 +2212,7 @@ export interface components {
             /** Avg Price Minor */
             avg_price_minor: number;
             /** Commission Bp */
-            commission_bp: number;
+            commission_bp: number | null;
             /** Commission Minor */
             commission_minor: number;
             /** Delivery Minor */

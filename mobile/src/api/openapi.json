@@ -980,8 +980,15 @@
             "type": "integer"
           },
           "commission_bp": {
-            "title": "Commission Bp",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commission Bp"
           },
           "commission_minor": {
             "title": "Commission Minor",
