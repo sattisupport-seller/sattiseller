@@ -1597,7 +1597,8 @@ def record_feedback(db: DbSession, shop: Shop, turn_id: str | None, kind: str, r
         refused = bool(answer.get("refused"))
         refusal_category = answer.get("refusalCategory")
     fb = AIFeedback(shop_id=shop.id, turn_id=turn_id, kind=kind, reason=reason,
-                    comment=(comment or "")[:500] or None, question_masked=question_masked,
+                    comment=mask_text(comment or "")[:500] or None,  # QA-API-19: телефон покупателя в жалобе
+                    question_masked=question_masked,
                     refused=refused, refusal_category=refusal_category)
     db.add(fb)
     db.flush()

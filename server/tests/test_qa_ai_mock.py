@@ -112,8 +112,6 @@ def test_reply_draft_counts_in_the_same_quota(client, demo, live_reply_ok):
     assert _ask(client, demo, "Сколько заказов?").status_code == 429
 
 
-@pytest.mark.xfail(strict=True, reason="QA-API-18: GET /v1/ai/quota при исчерпанном лимите отвечает 429 вместо "
-                                       "{remaining: 0} — экран не может показать «вопросы на сегодня закончились»")
 def test_quota_endpoint_reports_zero_when_exhausted(client, demo):
     with DbSession(engine) as db:
         for _ in range(30):
@@ -162,8 +160,6 @@ def test_complaint_on_foreign_turn_does_not_copy_its_context(client, demo):
         assert db.get(AIFeedback, r.json()["id"]).question_masked is None
 
 
-@pytest.mark.xfail(strict=True, reason="QA-API-19: комментарий к жалобе сохраняется без маскировки (вопрос "
-                                       "маскируется) — телефон/почта покупателя попадают в админку")
 def test_complaint_comment_is_masked(client, demo):
     a = _ask(client, demo, "Сколько заказов вчера?").json()
     r = client.post("/v1/ai/feedback", json={"shop_id": demo["shop_id"], "turn_id": a["turnId"], "kind": "flag",

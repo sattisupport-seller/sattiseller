@@ -1761,7 +1761,12 @@ class ConsentIn(BaseModel):
 @api.get("/ai/quota", tags=["ИИ"], response_model=AIQuotaOut)
 def ai_quota(shop_id: str, principal: Principal = Depends(get_principal), db: DbSession = Depends(get_session)) -> dict:
     shop = shop_for(db, principal, shop_id)
-    remaining = ai_service.check_quota(db, principal.user_id, shop.id, _now())
+    try:
+        remaining = ai_service.check_quota(db, principal.user_id, shop.id, _now())
+    except ApiError as e:  # QA-API-18: лимит исчерпан — экран показывает «вопросы закончились», а не ошибку
+        if e.code != "ai_limit":
+            raise
+        remaining = 0
     version, active = ai_consent_state(db, principal)
     return {"limit": settings.ai_daily_limit, "remaining": remaining, "consent_active": active,
             "consent_version": version}
