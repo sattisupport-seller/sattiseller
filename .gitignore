@@ -44,3 +44,6 @@ QA_AUDIT/worker-logs/
 QA_AUDIT/PAUSE
 QA_AUDIT/.watchdog.lock
 QA_AUDIT/*.tmp
+
+# QA-аудит: снимки экранов по профилям (9 МБ) — только на ПК
+QA_AUDIT/screens/*/

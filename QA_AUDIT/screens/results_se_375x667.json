@@ -1,0 +1,1870 @@
+[
+ {
+  "screen": "welcome",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/welcome.png"
+  ],
+  "errors": [],
+  "finalUrl": "/welcome",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "login",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/login.png"
+  ],
+  "errors": [],
+  "finalUrl": "/login",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Политика конфиденциальности",
+     "w": 201,
+     "h": 18,
+     "role": "link"
+    },
+    {
+     "label": "Условия использования",
+     "w": 152,
+     "h": 18,
+     "role": "link"
+    }
+   ],
+   "overlaps": []
+  },
+  "keyboard": {
+   "skipped": "no input"
+  }
+ },
+ {
+  "screen": "overview",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/overview.png",
+   "screens/se_375x667/overview_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Подробнее",
+     "w": 79,
+     "h": 18,
+     "role": "button"
+    },
+    {
+     "label": "Сегодня",
+     "w": 72,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "7 дн",
+     "w": 72,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "30 дн",
+     "w": 72,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "90 дн",
+     "w": 72,
+     "h": 40,
+     "role": "tab"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Данные на 02:42",
+   "lastBottom": 586,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Все товары",
+     "w": 80,
+     "h": 18,
+     "role": "button"
+    },
+    {
+     "label": "Почему упала прибыль?",
+     "w": 196,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Какие товары в минус?",
+     "w": 188,
+     "h": 36,
+     "role": "button"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "overview_period_calendar",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/overview_period_calendar.png",
+   "screens/se_375x667/overview_period_range_backwards.png",
+   "screens/se_375x667/overview_period_6weeks.png",
+   "screens/se_375x667/overview_custom_period.png"
+  ],
+  "errors": [],
+  "finalUrl": "/",
+  "calendar": {
+   "steps": [
+    {
+     "name": "sheet opens",
+     "pass": true
+    },
+    {
+     "name": "header shows current month",
+     "pass": true,
+     "detail": "Декабрь 2026"
+    },
+    {
+     "name": "future days disabled (Dec 11–31)",
+     "pass": true,
+     "detail": 21
+    },
+    {
+     "name": "today has outline",
+     "pass": true,
+     "detail": "1px"
+    },
+    {
+     "name": "day cells >= 44x44",
+     "pass": true,
+     "detail": "49x48"
+    },
+    {
+     "name": "Apply button visible without scroll",
+     "pass": true,
+     "detail": "applyBottom=651 H=667"
+    },
+    {
+     "name": "next month disabled at current month",
+     "pass": true,
+     "detail": "true"
+    },
+    {
+     "name": "range picked backwards normalises",
+     "pass": true,
+     "detail": "3–8 декабря 2026"
+    },
+    {
+     "name": "cross-month forward range label",
+     "pass": true,
+     "detail": "25 ноября – 2 декабря 2026"
+    },
+    {
+     "name": "future day tap ignored",
+     "pass": true,
+     "detail": "25 ноября – 2 декабря 2026"
+    },
+    {
+     "name": "6-week month renders 6 rows (Март 2026)",
+     "pass": true,
+     "detail": "Март 2026 rows=6"
+    },
+    {
+     "name": "6-week month: Apply visible without scroll",
+     "pass": true,
+     "detail": "applyBottom=651 H=667"
+    },
+    {
+     "name": "period label on Обзор after apply",
+     "pass": true,
+     "detail": "25 нояб. – 2 дек. · сравнение с 17–24 нояб."
+    }
+   ],
+   "info": {
+    "today": "2026-12-10",
+    "header": "Декабрь 2026",
+    "dayCount": 31,
+    "disabled": [
+     "11 декабря 2026",
+     "12 декабря 2026",
+     "13 декабря 2026",
+     "14 декабря 2026",
+     "15 декабря 2026",
+     "16 декабря 2026",
+     "17 декабря 2026",
+     "18 декабря 2026",
+     "19 декабря 2026",
+     "20 декабря 2026",
+     "21 декабря 2026",
+     "22 декабря 2026",
+     "23 декабря 2026",
+     "24 декабря 2026",
+     "25 декабря 2026",
+     "26 декабря 2026",
+     "27 декабря 2026",
+     "28 декабря 2026",
+     "29 декабря 2026",
+     "30 декабря 2026",
+     "31 декабря 2026"
+    ],
+    "rows": 5,
+    "applyBottom": 651,
+    "applyVisible": true,
+    "calTop": 201,
+    "H": 667,
+    "todayBorder": "1px",
+    "cellW": 49,
+    "cellH": 48
+   },
+   "sixWeek": {
+    "header": "Март 2026",
+    "rows": 6,
+    "applyBottom": 651,
+    "H": 667,
+    "applyVisible": true
+   }
+  }
+ },
+ {
+  "screen": "products",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/products.png",
+   "screens/se_375x667/products_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/products",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Название или артикул",
+     "w": 291,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "7 дн",
+     "w": 113,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "30 дн",
+     "w": 113,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "90 дн",
+     "w": 113,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Все",
+     "w": 52,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "В минус",
+     "w": 82,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Нет закупки",
+     "w": 111,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Много возвратов",
+     "w": 145,
+     "h": 36,
+     "role": "button"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Нет закупки",
+   "lastBottom": 570,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "product_card",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/product_card.png",
+   "screens/se_375x667/product_card_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/product/dc47de4d3c4a78aa5bdb18eaccb84488",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "7 дн",
+     "w": 113,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "30 дн",
+     "w": 113,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "90 дн",
+     "w": 113,
+     "h": 40,
+     "role": "tab"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Спросить помощника о товаре",
+   "lastBottom": 571,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Изменить затраты",
+     "w": 130,
+     "h": 18,
+     "role": "button"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "product_cost_form",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/product_cost_form.png",
+   "screens/se_375x667/product_cost_form_bottom.png",
+   "screens/se_375x667/product_cost_huge_amount.png",
+   "screens/se_375x667/product_cost_validation.png"
+  ],
+  "errors": [],
+  "finalUrl": "/product/cost/dc47de4d3c4a78aa5bdb18eaccb84488",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Закупка",
+     "w": 299,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Доставка до склада",
+     "w": 299,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Упаковка",
+     "w": 299,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Прочее",
+     "w": 299,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Маркетинг",
+     "w": 299,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Сохранить",
+   "lastBottom": 571,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Остаток сейчас, шт.",
+     "w": 309,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  },
+  "costForm": {
+   "inputs": 6,
+   "saveDisabledInitially": null,
+   "valueShown": "999999999999",
+   "afterSubmitText": [
+    "Слишком большая сумма — не больше 999 999 999 ₸",
+    "Слишком большая сумма — не больше 999 999 999 ₸"
+   ]
+  }
+ },
+ {
+  "screen": "product_cost_datepicker",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/product_cost_datepicker.png",
+   "screens/se_375x667/product_cost_datepicker_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/product/cost/dc47de4d3c4a78aa5bdb18eaccb84488",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Остаток сейчас, шт.",
+     "w": 309,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Сохранить",
+   "lastBottom": 571,
+   "viewportH": 667,
+   "covered": true,
+   "coveredBy": "31 декабря 2026"
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Остаток сейчас, шт.",
+     "w": 309,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "orders",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/orders.png",
+   "screens/se_375x667/orders_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/orders",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Сегодня",
+     "w": 85,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "7 дн",
+     "w": 85,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "30 дн",
+     "w": 85,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "90 дн",
+     "w": 85,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Номер заказа или товар",
+     "w": 291,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Все",
+     "w": 52,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Завершены",
+     "w": 107,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "В работе и ожидают",
+     "w": 167,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Возвраты",
+     "w": 93,
+     "h": 36,
+     "role": "button"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "10 дек.",
+   "lastBottom": 586,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "orders_filter_returns",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/orders_filter_returns.png"
+  ],
+  "errors": [],
+  "finalUrl": "/orders",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Сегодня",
+     "w": 85,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "7 дн",
+     "w": 85,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "30 дн",
+     "w": 85,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "90 дн",
+     "w": 85,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Номер заказа или товар",
+     "w": 291,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "В работе и ожидают",
+     "w": 167,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Возвраты",
+     "w": 93,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Отменены",
+     "w": 98,
+     "h": 36,
+     "role": "button"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "order_card",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/order_card.png",
+   "screens/se_375x667/order_card_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/order/3fafe42e7a9e0b501cbb1d708f6b4741",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Данных покупателя нет.",
+   "lastBottom": 587,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "stock",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/stock.png",
+   "screens/se_375x667/stock_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/stock",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Инвентаризация",
+   "lastBottom": 554,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "assistant",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/assistant.png",
+   "screens/se_375x667/assistant_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Подробнее",
+     "w": 79,
+     "h": 18,
+     "role": "button"
+    },
+    {
+     "label": "Сегодня",
+     "w": 72,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "7 дн",
+     "w": 72,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "30 дн",
+     "w": 72,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "90 дн",
+     "w": 72,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Какие товары в минус?",
+     "w": 188,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Для каких товаров не заполнена закупка?",
+     "w": 320,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Сколько заказов вчера?",
+     "w": 194,
+     "h": 36,
+     "role": "button"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Данные на 02:43",
+   "lastBottom": 586,
+   "viewportH": 667,
+   "covered": true,
+   "coveredBy": "Спросите о магазине…"
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Все товары",
+     "w": 80,
+     "h": 18,
+     "role": "button"
+    },
+    {
+     "label": "Почему упала прибыль?",
+     "w": 196,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Какие товары в минус?",
+     "w": 188,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Какие товары в минус?",
+     "w": 188,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Для каких товаров не заполнена закупка?",
+     "w": 320,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "Сколько заказов вчера?",
+     "w": 194,
+     "h": 36,
+     "role": "button"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "profile",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/profile.png",
+   "screens/se_375x667/profile_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/profile",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Satti Seller — независимый сервис, не связан с Kas",
+   "lastBottom": 586,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "profile_theme_sheet",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/profile_theme_sheet.png",
+   "screens/se_375x667/profile_theme_sheet_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/profile",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Satti Seller — независимый сервис, не связан с Kas",
+   "lastBottom": 586,
+   "viewportH": 667,
+   "covered": true,
+   "coveredBy": "Светлая"
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "profit",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/profit.png",
+   "screens/se_375x667/profit_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/profit",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Как считается прибыль",
+   "lastBottom": 587,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "profit_export",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/profit_export.png",
+   "screens/se_375x667/profit_export_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/profit",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Как считается прибыль",
+   "lastBottom": 587,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "profile_download_data",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/profile_download_data.png",
+   "screens/se_375x667/profile_download_data_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/profile",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Satti Seller — независимый сервис, не связан с Kas",
+   "lastBottom": 586,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "settings_kaspi",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_kaspi.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/kaspi",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "settings_kaspi_pay",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_kaspi_pay.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/kaspi-pay",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "settings_tax",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_tax.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/tax",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Я плательщик НДС",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    },
+    {
+     "label": "Учитывать налог",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    }
+   ],
+   "overlaps": []
+  },
+  "keyboard": {
+   "top": 109,
+   "bottom": 129,
+   "H": 367,
+   "visible": true
+  }
+ },
+ {
+  "screen": "settings_tax_on",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_tax_on.png",
+   "screens/se_375x667/settings_tax_on_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/tax",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Я плательщик НДС",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    },
+    {
+     "label": "Учитывать налог",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    },
+    {
+     "label": "Ставка, %",
+     "w": 275,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Ко всей истории",
+     "w": 141,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "С сегодняшнего дня",
+     "w": 167,
+     "h": 36,
+     "role": "button"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Сохранить",
+   "lastBottom": 554,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Я плательщик НДС",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    },
+    {
+     "label": "Учитывать налог",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    },
+    {
+     "label": "Ставка, %",
+     "w": 275,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Ко всей истории",
+     "w": 141,
+     "h": 36,
+     "role": "button"
+    },
+    {
+     "label": "С сегодняшнего дня",
+     "w": 167,
+     "h": 36,
+     "role": "button"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "settings_expenses",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_expenses.png",
+   "screens/se_375x667/settings_expenses_bottom.png",
+   "screens/se_375x667/settings_expenses_validation.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/expenses",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Реклама",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Прочее",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Суммой",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "% от оборота",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Сумма",
+     "w": 265,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Сохранить",
+   "lastBottom": 554,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Реклама",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Прочее",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Суммой",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "% от оборота",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Сумма",
+     "w": 265,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  },
+  "expensesForm": {
+   "amount": "999999999",
+   "messages": [
+    "Дата «с» позже даты «по» — поменяйте их местами"
+   ]
+  }
+ },
+ {
+  "screen": "settings_expenses_datepicker",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_expenses_datepicker.png",
+   "screens/se_375x667/settings_expenses_datepicker_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/expenses",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Реклама",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Прочее",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Суммой",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "% от оборота",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Сумма",
+     "w": 265,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Сохранить",
+   "lastBottom": 554,
+   "viewportH": 667,
+   "covered": true,
+   "coveredBy": "31 декабря 2026"
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Реклама",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Прочее",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Суммой",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "% от оборота",
+     "w": 153,
+     "h": 40,
+     "role": "tab"
+    },
+    {
+     "label": "Сумма",
+     "w": 265,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "settings_commissions",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_commissions.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/commissions",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "settings_notifications",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_notifications.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/notifications",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Товар ушёл в минус",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    },
+    {
+     "label": "Еженедельная сводка (понедельник, 9:00)",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    },
+    {
+     "label": "Тихие часы",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "settings_how_profit",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_how_profit.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/how-profit",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "settings_delete_account",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/settings_delete_account.png",
+   "screens/se_375x667/settings_delete_account_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/settings/delete-account",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Деактивировать на 30 дней",
+   "lastBottom": 571,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Код",
+     "w": 307,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  },
+  "keyboard": {
+   "top": 273,
+   "bottom": 293,
+   "H": 367,
+   "visible": true
+  }
+ },
+ {
+  "screen": "paywall",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/paywall.png",
+   "screens/se_375x667/paywall_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/paywall",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Не сейчас",
+   "lastBottom": 571,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "subscription_ended",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/subscription_ended.png",
+   "screens/se_375x667/subscription_ended_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/subscription-ended",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Удалить аккаунт",
+   "lastBottom": 569,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "catalog",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/catalog.png",
+   "screens/se_375x667/catalog_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/catalog",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Открыть лист",
+   "lastBottom": 571,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "import",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/import.png",
+   "screens/se_375x667/import_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/import",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Скачать шаблон",
+   "lastBottom": 487,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "quick_cost",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/quick_cost.png",
+   "screens/se_375x667/quick_cost_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/quick-cost",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Мини-вентилятор настольный: Остаток сейчас, шт.",
+     "w": 275,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Органайзер для ванной: Остаток сейчас, шт.",
+     "w": 275,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Набор контейнеров для еды, 5 шт.: Остаток сейчас, шт.",
+     "w": 275,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Сохранить (0)",
+   "lastBottom": 635,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Держатель для телефона на руль: Закупка",
+     "w": 265,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Держатель для телефона на руль: Остаток сейчас, шт.",
+     "w": 275,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Сумка для йоги: Закупка",
+     "w": 265,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Сумка для йоги: Остаток сейчас, шт.",
+     "w": 275,
+     "h": 20,
+     "role": "input"
+    },
+    {
+     "label": "Применить ко всей истории?",
+     "w": 40,
+     "h": 20,
+     "role": "switch"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "shop_setup",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/shop_setup.png"
+  ],
+  "errors": [],
+  "finalUrl": "/shop-setup",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Название магазина",
+     "w": 309,
+     "h": 20,
+     "role": "input"
+    }
+   ],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "account_blocked",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/account_blocked.png"
+  ],
+  "errors": [],
+  "finalUrl": "/account-blocked",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "account_deactivated",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/account_deactivated.png",
+   "screens/se_375x667/account_deactivated_bottom.png"
+  ],
+  "errors": [],
+  "finalUrl": "/account-deactivated",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  },
+  "lastItem": {
+   "atEnd": true,
+   "lastText": "Удалить аккаунт",
+   "lastBottom": 601,
+   "viewportH": 667,
+   "covered": false,
+   "coveredBy": null
+  },
+  "checksBottom": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "update_required",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/update_required.png"
+  ],
+  "errors": [],
+  "finalUrl": "/update-required",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [],
+   "overlaps": []
+  }
+ },
+ {
+  "screen": "terms_consent",
+  "viewport": "se_375x667",
+  "shots": [
+   "screens/se_375x667/terms_consent.png"
+  ],
+  "errors": [],
+  "finalUrl": "/terms-consent",
+  "checks": {
+   "overflowX": false,
+   "scrollW": 375,
+   "offscreen": [],
+   "truncated": [],
+   "small": [
+    {
+     "label": "Политика конфиденциальности",
+     "w": 201,
+     "h": 18,
+     "role": "link"
+    },
+    {
+     "label": "Условия использования",
+     "w": 152,
+     "h": 18,
+     "role": "link"
+    }
+   ],
+   "overlaps": []
+  }
+ }
+]
