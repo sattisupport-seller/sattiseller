@@ -372,9 +372,6 @@ def test_vat_payer_full_return_without_kaspi_commission_nets_to_zero():
     assert metrics_for(facts, data.orders, data.tz, period()).profit == 0
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-1: плательщик НДС — возвращённая комиссия Kaspi делится на 1,16, а "
-                                       "комиссия продажи берётся по табличной ставке без НДС; полный возврат даёт "
-                                       "ложный убыток (−10,65 ₸ на 8 000 ₸ в рассрочку)")
 def test_vat_payer_full_return_with_kaspi_commission_nets_to_zero():
     """Заказ в рассрочку (ставка позиции 13,0 % с НДС) у плательщика НДС, полный возврат на склад.
     Так возврат записывает kaspi._ensure_full_return: commission_returned = 13 % от суммы (с НДС)."""

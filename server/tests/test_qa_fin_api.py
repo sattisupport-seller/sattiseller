@@ -148,8 +148,6 @@ def test_kaspi_vat_payer_sale_matches_reference(client, env, monkeypatch):  # no
     assert kpi["profit_minor"] == expected, (kpi, expected)
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-1: плательщик НДС, рассрочка, полный возврат на склад — "
-                                       "прибыль −10,65 ₸ вместо 0 (возвращённая комиссия ÷1,16, а не по таблице)")
 def test_kaspi_vat_payer_installment_full_return_is_zero(client, env, monkeypatch):  # noqa: F811
     headers, shop_id = _kaspi_shop(client, monkeypatch, "fin-c@example.com")
     assert client.patch(f"/v1/shops/{shop_id}", headers=headers, json={"vat_payer": True}).status_code == 200

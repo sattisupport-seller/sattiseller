@@ -279,7 +279,10 @@ def build_facts(data: ShopData) -> list[ItemFact]:
                 # заказа. Ставка известна на момент отчёта, даже если продавец задал её после синхронизации.
                 commission_back = ev.commission_returned_minor
                 if vat_payer and commission_back is not None:
-                    commission_back = without_vat(commission_back)
+                    # QA-FIN-1: комиссию к возврату переводим «без НДС» тем же правилом, что комиссию продажи
+                    # (табличная ставка без НДС), иначе полный возврат даёт ложный убыток (÷1,16 ≠ таблица Kaspi).
+                    commission_back = (round_half_up_div(commission_back * net_rate_bp(rate), rate)
+                                       if rate else without_vat(commission_back))
                 if commission_back is None and ev.refund_minor is not None and rate is not None:
                     commission_back = apply_bp(ev.refund_minor, net_rate_bp(rate) if vat_payer else rate)
                 refund = ev.refund_minor
