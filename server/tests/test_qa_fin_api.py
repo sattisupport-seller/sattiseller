@@ -50,8 +50,6 @@ def test_commission_invalid_is_422(seller, value):
     assert r.status_code == 422, r.text
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-6: ставка/процент «NaN» или «Infinity» → 500 (Decimal-сравнение "
-                                       "бросает InvalidOperation / OverflowError) вместо 422")
 @pytest.mark.parametrize("path,body", [
     ("commissions", {"category": "c", "rate_percent": "NaN"}),
     ("tax", {"enabled": True, "rate_percent": "NaN"}),
@@ -64,8 +62,6 @@ def test_special_numbers_rejected_with_422(seller, path, body):
     assert r.status_code == 422, (r.status_code, r.text)
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-6: сумма расхода больше предела BigInteger (1e17 ₸ = 1e19 тиынов) → "
-                                       "500 при записи в БД вместо 422")
 def test_huge_expense_amount_rejected(seller):
     client, headers, shop_id = seller
     r = client.post(f"/v1/shops/{shop_id}/expenses", headers=headers,

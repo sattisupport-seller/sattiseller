@@ -413,8 +413,6 @@ def test_parse_tenge_rejects(raw):
         parse_tenge_to_minor(raw)
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-6: parse_tenge_to_minor('Infinity'/'sNaN') — не ValueError "
-                                       "(OverflowError/InvalidOperation) → 500 вместо 422")
 @pytest.mark.parametrize("raw", ["Infinity", "-Infinity", "sNaN"])
 def test_parse_tenge_rejects_special_values(raw):
     from app.money import parse_tenge_to_minor
@@ -423,7 +421,6 @@ def test_parse_tenge_rejects_special_values(raw):
         parse_tenge_to_minor(raw)
 
 
-@pytest.mark.xfail(strict=True, reason="QA-FIN-6: импорт затрат: ячейка 'NaN'/'Infinity' роняет разбор исключением")
 @pytest.mark.parametrize("raw", ["NaN", "Infinity", "inf"])
 def test_import_cell_special_values_are_row_errors(raw):
     from app.imports import parse_money_cell

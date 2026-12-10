@@ -228,6 +228,8 @@ def parse_money_cell(value, required: bool) -> tuple[int | None, str | None]:
         dec = Decimal(s)
     except InvalidOperation:
         return None, "Некорректное число"
+    if not dec.is_finite():  # QA-FIN-6: «NaN», «Infinity», «inf» в ячейке — ошибка строки, а не падение
+        return None, "Некорректное число"
     if dec < 0:
         return None, "Отрицательные значения не допускаются"
     try:

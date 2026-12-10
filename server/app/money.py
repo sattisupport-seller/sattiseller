@@ -9,6 +9,8 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 TIYN_PER_TENGE = 100
 BP_DENOMINATOR = 10_000
+# QA-FIN-6: предел суммы — с запасом меньше BigInteger (9,2·10¹⁸ тиынов); 10¹⁸ тиынов = 10¹⁶ ₸
+MAX_ABS_MINOR = 10**18
 
 
 def parse_tenge_to_minor(value: str | int | Decimal) -> int:
@@ -17,7 +19,11 @@ def parse_tenge_to_minor(value: str | int | Decimal) -> int:
         dec = Decimal(str(value))
     except InvalidOperation as exc:
         raise ValueError(f"некорректная сумма: {value!r}") from exc
+    if not dec.is_finite():  # QA-FIN-6: Infinity / NaN / sNaN — не сумма (раньше OverflowError → 500)
+        raise ValueError(f"некорректная сумма: {value!r}")
     minor = dec * TIYN_PER_TENGE
+    if abs(minor) > MAX_ABS_MINOR:
+        raise ValueError("слишком большая сумма")
     if minor != minor.to_integral_value():
         raise ValueError(f"сумма имеет дробную часть тиынов: {value!r}")
     return int(minor)

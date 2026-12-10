@@ -225,8 +225,6 @@ def test_delist_requires_zero_and_confirmation(client, demo):
     assert client.post(f"/v1/shops/{s}/products/{pid}/stock/delist", headers=h, json={"confirm": True}).json() == {"delisted": True}
 
 
-@pytest.mark.xfail(strict=True, reason="QA-WH-1: снятие с продажи товара, остаток которого ведётся только по журналу "
-                                       "(пример презентации, нет строки product_stocks) — 500 (row is None)")
 def test_delist_of_journal_only_product_does_not_crash(demo):
     s, h = demo["shop_id"], demo["headers"]
     pid = _product(s)

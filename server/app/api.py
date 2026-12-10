@@ -1276,6 +1276,10 @@ def stock_delist(shop_id: str, product_id: str, body: DelistIn, principal: Princ
     if not body.confirm:
         raise ApiError(422, "confirm_required", "Подтвердите снятие с продажи.")
     row = db.scalar(select(ProductStock).where(ProductStock.product_id == product_id))
+    if row is None:  # QA-WH-1: остаток ведётся только по журналу (пример презентации) — строка для отметки
+        row = ProductStock(shop_id=shop.id, product_id=product_id, qty=st.current,
+                           updated_at=datetime.now(timezone.utc))
+        db.add(row)
     row.delisted = True
     db.commit()
     return {"delisted": True}
@@ -1433,6 +1437,8 @@ def commissions_create(shop_id: str, body: CommissionIn, principal: Principal = 
         pct = Decimal(body.rate_percent.replace(",", ".").strip())
     except InvalidOperation as exc:
         raise ApiError(422, "validation", "Укажите ставку в процентах.") from exc
+    if not pct.is_finite():  # QA-FIN-6: NaN / Infinity
+        raise ApiError(422, "validation", "Укажите ставку в процентах.")
     if pct < 0 or pct > 100 or (pct * 100) != (pct * 100).to_integral_value():
         raise ApiError(422, "validation", "Ставка от 0 до 100% с точностью до сотых процента.")
     preset = CommissionPreset(shop_id=shop.id, category=body.category, rate_bp=int(pct * 100),
@@ -1482,6 +1488,8 @@ def tax_set(shop_id: str, body: TaxIn, principal: Principal = Depends(get_princi
             pct = Decimal((body.rate_percent or "").replace(",", ".").strip())
         except InvalidOperation as exc:
             raise ApiError(422, "validation", "Укажите ставку в процентах.") from exc
+        if not pct.is_finite():  # QA-FIN-6: NaN / Infinity
+            raise ApiError(422, "validation", "Укажите ставку в процентах.")
         if pct < 0 or pct > 30 or (pct * 10) != (pct * 10).to_integral_value():
             raise ApiError(422, "validation", "Ставка от 0 до 30% с одним знаком после запятой.")
         rate_bp = int(pct * 100)
@@ -1513,6 +1521,8 @@ def _percent_bp(raw: str) -> int:
         pct = Decimal(raw.replace(",", ".").replace("%", "").strip())
     except InvalidOperation as exc:
         raise ApiError(422, "validation", "Укажите процент от оборота.") from exc
+    if not pct.is_finite():  # QA-FIN-6: NaN / Infinity
+        raise ApiError(422, "validation", "Укажите процент от оборота.")
     if pct <= 0 or pct > 100 or (pct * 100) != (pct * 100).to_integral_value():
         raise ApiError(422, "validation", "Процент от 0 до 100, не больше двух знаков после запятой.")
     return int(pct * 100)
