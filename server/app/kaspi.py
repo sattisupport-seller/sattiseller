@@ -812,7 +812,8 @@ def installment_rate_bp(db: DbSession, shop_id: str, day: date | None = None) ->
                                        CommissionPreset.category == INSTALLMENT_CATEGORY)
     if day is not None:
         q = q.where((CommissionPreset.effective_from.is_(None)) | (CommissionPreset.effective_from <= day))
-    row = db.scalar(q.order_by(CommissionPreset.effective_from.desc()).limit(1))
+    # QA-FIN-14: в PostgreSQL при DESC NULL идут первыми — ставка «ко всей истории» перекрывала бы датированную
+    row = db.scalar(q.order_by(CommissionPreset.effective_from.desc().nulls_last()).limit(1))
     return row.rate_bp if row is not None else INSTALLMENT_DEFAULT_BP
 
 

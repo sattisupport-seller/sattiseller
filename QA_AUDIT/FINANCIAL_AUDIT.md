@@ -92,7 +92,7 @@
 | 55 | Kaspi (мок), неплательщик НДС: 3 × 3 333 ₸, закупка 1 234,56 ₸, доставка 699 ₸ без НДС | API `test_kaspi_non_vat_sale_matches_reference` | PASS | прибыль = эталон до тиына |
 | 56 | Kaspi: один товар двумя позициями с разной ценой | API `test_kaspi_same_product_two_prices_keeps_revenue` | FAIL (xfail) | 5 000 + 3 000 ₸: ожидалось 8 000 ₸, получено 6 000 ₸ — QA-FIN-12 |
 | 57 | Kaspi: ставка рассрочки по дню магазина | API `test_kaspi_installment_rate_uses_shop_local_day` | FAIL (xfail) | заказ 01:00 01.12 Алматы: ожидалось 1 400 ₸ (14 %), получено 1 300 ₸ (13 %) — QA-FIN-13 |
-| 58 | Ставка рассрочки на PostgreSQL (NULL в сортировке) | — | NOT TESTED | PostgreSQL-стенда нет; найдено чтением кода — QA-FIN-14 |
+| 58 | Ставка рассрочки на PostgreSQL (NULL в сортировке) | `tests/test_qa_fin14_installment_rate.py` на PostgreSQL 16 :55432 | PASS после исправления | без исправления на PG: 1 failed (ставка без даты перекрывала датированную) — QA-FIN-14 FIXED |
 | 59 | Реальный Kaspi (формат дробных сумм, комиссия к возврату, доставка при возврате) | — | BLOCKED | нет доступа к реальному магазину/API (см. KASPI_TEST.md) |
 | 60 | Остатки (`stock.py`) — денег не содержит, себестоимость не использует | чтение кода | NOT TESTED | вне денежной части; `analytics.py` денег не содержит |
 
