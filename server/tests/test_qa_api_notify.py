@@ -119,9 +119,6 @@ def test_expo_device_not_registered_token_is_removed(client, monkeypatch):
         assert db.scalars(select(push.DeviceToken)).all() == []
 
 
-@pytest.mark.xfail(strict=True, reason="QA-API-20: ответ Expo 200 не-JSON (или любая не-HTTPError ошибка) роняет "
-                                       "dispatch_due до общего commit — уже доставленные в этом проходе уведомления "
-                                       "не помечаются отправленными и уходят повторно")
 def test_non_json_expo_reply_does_not_resend_delivered_messages(client, monkeypatch):
     ids = _queue_two(client)
     monkeypatch.setattr(settings, "push_mode", "expo")
@@ -170,8 +167,6 @@ def test_smtp_failure_log_has_no_address_or_code(monkeypatch, caplog):
     assert "secret-user@example.com" not in caplog.text and "123456" not in caplog.text
 
 
-@pytest.mark.xfail(strict=True, reason="QA-API-21: сбой почты в ежедневной задаче хранения (run_retention) не "
-                                       "перехватывается: падает весь проход, остальные магазины без писем и удаления")
 def test_retention_mail_failure_for_one_shop_does_not_stop_others(client, enforced, monkeypatch):
     shops = []
     for i in range(2):

@@ -160,11 +160,13 @@ def dispatch_due(db: DbSession, now: datetime | None = None, limit: int = 500) -
             else:
                 for token in tokens:
                     _deliver_mock(token, msg)
-        except httpx.HTTPError as exc:
+        except Exception as exc:  # noqa: BLE001 — QA-API-20: не только HTTPError (ответ не JSON и т. п.)
             log.warning("push delivery failed: %s", type(exc).__name__)  # повторим в следующий проход
+            db.rollback()
             continue
         msg.sent_at = now
         sent += 1
+        db.commit()  # QA-API-20: отметка «отправлено» сохраняется сразу — сбой следующего не вызовет повтор
     db.commit()
     return sent
 

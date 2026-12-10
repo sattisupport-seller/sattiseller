@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import hashlib
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -43,6 +45,9 @@ TRIAL_DAYS = 14
 RETENTION_DAYS = 90
 ACCESS_STATES = {"trial", "active", "cancelled", "grace"}
 NOTICE_DAYS = {"letter_0": 0, "letter_60": 60, "letter_83": 83}  # письма (9.3); удаление — на 90-й день
+
+
+log = logging.getLogger("satti.billing")
 
 
 def _now() -> datetime:
@@ -351,8 +356,8 @@ def run_retention(db: DbSession, now: datetime | None = None) -> list[tuple[str,
         sent = set(db.scalars(select(RetentionEvent.kind).where(RetentionEvent.shop_id == shop.id)).all())
         for kind, threshold in NOTICE_DAYS.items():
             if days >= threshold and kind not in sent:
-                _notify(db, shop, sub, kind, now)
-                done.append((shop.id, kind))
+                if _notify(db, shop, sub, kind, now):
+                    done.append((shop.id, kind))
         if days >= RETENTION_DAYS and "deleted" not in sent:
             delete_shop_data(db, shop.id)
             _notify(db, shop, sub, "deleted", now)
@@ -360,13 +365,19 @@ def run_retention(db: DbSession, now: datetime | None = None) -> list[tuple[str,
     return done
 
 
-def _notify(db: DbSession, shop: Shop, sub: Subscription, kind: str, now: datetime) -> None:
+def _notify(db: DbSession, shop: Shop, sub: Subscription, kind: str, now: datetime) -> bool:
     email = _owner_email(db, shop)
     if email:
         subject, text = _letter_text(kind, sub.lapsed_at)
-        send_notice_email(email, subject, text)
+        try:
+            send_notice_email(email, subject, text)
+        except Exception as exc:  # noqa: BLE001 — QA-API-21: сбой почты одного магазина не останавливает проход
+            log.warning("retention mail failed: %s", type(exc).__name__)
+            if kind != "deleted":
+                return False  # предупреждение не записано — письмо повторится в следующий проход
     db.add(RetentionEvent(shop_id=shop.id, kind=kind, created_at=now))
     db.commit()
+    return True
 
 
 def subscription_view(db: DbSession, shop: Shop, now: datetime | None = None) -> dict:
