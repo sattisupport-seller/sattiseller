@@ -18,7 +18,7 @@ from app import social_auth
 from app.config import settings
 from app.db import engine
 from app.models import AuthCode, Session, User
-from tests.conftest import confirm_age, login
+from tests.conftest import login
 
 
 def _start(client, email):
@@ -192,7 +192,7 @@ def test_delete_code_attempts_are_limited(client):
 @pytest.mark.xfail(strict=True, reason="QA-SEC-4: заблокированный администратором пользователь продолжает входить "
                                        "и получает новые токены (блокировка проверяется только на уровне магазина)")
 def test_blocked_user_cannot_obtain_new_session(client):
-    t = login(client, "blocked@example.com")
+    login(client, "blocked@example.com")
     with DbSession(engine) as db:
         db.execute(update(User).where(User.email == "blocked@example.com").values(blocked_at=datetime.now(timezone.utc)))
         db.commit()

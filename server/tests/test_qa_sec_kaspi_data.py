@@ -8,10 +8,8 @@ import io
 import logging
 import time
 import zipfile
-from datetime import timezone
 
 import pytest
-from sqlalchemy import select, text
 from sqlalchemy.orm import Session as DbSession
 
 from app import api as api_module

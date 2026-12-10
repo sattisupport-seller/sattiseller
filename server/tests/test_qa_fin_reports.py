@@ -240,7 +240,7 @@ def test_cancelled_after_shipping_is_not_a_sale():
 
 
 def test_zero_qty_line_in_report():
-    from app.reports import metrics_for, product_detail, product_stats
+    from app.reports import metrics_for, product_stats
 
     s = Shop().rate("cat", 1000).product("A", cost=500 * T)
     d = at(date(2026, 11, 5))

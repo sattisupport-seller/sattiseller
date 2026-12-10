@@ -236,7 +236,6 @@ def test_demo_sessions_are_isolated_from_each_other_and_from_accounts(client, wo
     d1 = client.post("/v1/demo/session", headers={"X-Device-Id": "sec-device-0001"}).json()
     d2 = client.post("/v1/demo/session", headers={"X-Device-Id": "sec-device-0002"}).json()
     h1 = {"Authorization": f"Bearer {d1['access_token']}"}
-    h2 = {"Authorization": f"Bearer {d2['access_token']}"}
     assert d1["shop_id"] != d2["shop_id"]
     for path in (f"/v1/shops/{d2['shop_id']}/overview?period=7d", f"/v1/shops/{d2['shop_id']}/orders?period=7d"):
         assert client.get(path, headers=h1).status_code == 403
