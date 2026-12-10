@@ -24,17 +24,18 @@ describe('деньги не переносятся посреди числа', (
 
 describe('сокращённые суммы для KPI (узкие карточки 2×2 и MiniKpi)', () => {
   test('1,25 млн ₸', () => {
+    expect(formatMoneyShort(99_999_999_900, 'kpi')).toBe(`1,00${NBSP}млрд${NBSP}₸`);
     expect(formatMoneyShort(125_000_000, 'kpi')).toBe(`1,25${NBSP}млн${NBSP}₸`);
   });
 
   // QA-UI-9: от миллиарда тенге «млн» печатается без разрядов: «1000,00 млн ₸», «12345,68 млн ₸» —
   // строка длиннее полной суммы, в карточке KPI 2×2 на 360 pt ужимается/обрезается. Ожидаем «1 000 млн ₸» или «1 млрд ₸».
-  test.failing('QA-UI-9: 999 999 999 ₸ в KPI — с разрядами или в млрд', () => {
+  test('QA-UI-9: 999 999 999 ₸ в KPI — с разрядами или в млрд', () => {
     const s = formatMoneyShort(99_999_999_900, 'kpi');
     expect(s).not.toMatch(/\d{4}/);
   });
 
-  test.failing('QA-UI-9: 12 345 678 900 ₸ в KPI не длиннее 12 символов', () => {
+  test('QA-UI-9: 12 345 678 900 ₸ в KPI не длиннее 12 символов', () => {
     const s = formatMoneyShort(1_234_567_890_000, 'kpi');
     expect(s.length).toBeLessThanOrEqual(12);
   });

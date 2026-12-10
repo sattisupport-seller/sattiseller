@@ -43,10 +43,12 @@ export function formatMoneyShort(minor: number | null | undefined, mode: 'kpi' |
   const abs = Math.abs(tenge);
   const threshold = mode === 'kpi' ? 1_000_000 : 10_000_000;
   if (abs < threshold) return formatMoney(minor);
-  const millions = abs / 1_000_000;
   const digits = mode === 'kpi' ? 2 : 1;
-  const value = roundHalfUp(millions, digits).toFixed(digits).replace('.', ',');
-  const unit = 'млн';
+  // QA-UI-9: от 1 000 млн — в млрд («1000,00 млн ₸» длиннее полной суммы и не помещался в карточку KPI)
+  const millions = roundHalfUp(abs / 1_000_000, digits);
+  const billions = millions >= 1_000;
+  const value = (billions ? roundHalfUp(abs / 1_000_000_000, digits) : millions).toFixed(digits).replace('.', ',');
+  const unit = billions ? 'млрд' : 'млн';
   const sign = tenge < 0 ? MINUS : '';
   return `${sign}${value}${NBSP}${unit}${NBSP}${TENGE}`;
 }
