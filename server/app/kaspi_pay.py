@@ -85,6 +85,10 @@ def money_minor(value) -> int | None:
             raise ValueError(f"не сумма: {value!r}") from exc
         if negative:
             dec = -dec
+    # QA-API-12: «Infinity», «inf», «NaN» и сверхбольшие суммы — не сумма (раньше OverflowError → 500)
+    from .money import MAX_ABS_MINOR
+    if not dec.is_finite() or abs(dec * 100) > MAX_ABS_MINOR:
+        raise ValueError(f"не сумма: {value!r}")
     return int((dec * 100).to_integral_value())
 
 

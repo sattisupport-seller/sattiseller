@@ -204,7 +204,12 @@ class KaspiClient:
                 self._backoff(attempt, None)
                 continue
             if resp.status_code == 200:
-                body = resp.json()
+                try:
+                    body = resp.json()
+                except ValueError:  # QA-API-6: страница техработ / прокси в HTML — временная недоступность, не 500
+                    last = KaspiUnavailable("ответ не JSON")
+                    self._backoff(attempt, None)
+                    continue
                 self._record_shape(path, body)
                 return body
             if resp.status_code in (401, 403):

@@ -231,8 +231,6 @@ def test_import_duplicates_are_reported_and_error_file_is_formula_safe(client, d
 
 # ---------- сверка Kaspi Pay (Excel/CSV) ----------
 
-@pytest.mark.xfail(strict=True, reason="QA-API-12: сумма «Infinity»/«inf» в выгрузке Kaspi Pay — OverflowError "
-                                       "не перехватывается, ответ 500 вместо ошибки строки")
 def test_pay_report_with_infinite_amount_is_not_500(demo):
     tc = TestClient(app, raise_server_exceptions=False)
     data = "Номер заказа;Сумма\n123;Infinity\n456;1000\n".encode("utf-8")

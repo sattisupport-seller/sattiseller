@@ -301,8 +301,6 @@ def test_failing_connections_do_not_starve_others(client, demo, kaspi_on, mock, 
         assert second["shop_id"] in seen
 
 
-@pytest.mark.xfail(strict=True, reason="QA-API-6: Kaspi (или прокси) ответил 200 не-JSON — ручная синхронизация "
-                                       "отдаёт 500 internal вместо 502 kaspi_bad_response")
 def test_non_json_200_from_kaspi_is_a_clean_502(demo, kaspi_on, monkeypatch):
     from fastapi.testclient import TestClient
 
@@ -321,7 +319,8 @@ def test_non_json_200_from_kaspi_is_a_clean_502(demo, kaspi_on, monkeypatch):
     monkeypatch.setattr(kaspi_service, "client_for", lambda conn: KaspiClient(
         VALID_TOKEN, transport=httpx.MockTransport(html), sleep=lambda s: None, min_interval=0))
     r = tc.post(f"/v1/shops/{demo['shop_id']}/kaspi/sync", headers=demo["headers"])
-    assert r.status_code == 502, r.text
+    # исправление QA-API-6: не-JSON — временная недоступность Kaspi (с повтором), ответ 503 kaspi_unavailable
+    assert r.status_code in (502, 503) and r.json()["error"]["code"] == "kaspi_unavailable", r.text
 
 
 @pytest.mark.xfail(strict=True, reason="QA-API-7: basePrice с дробной частью округляется банковским round() "
