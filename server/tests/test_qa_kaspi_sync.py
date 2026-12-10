@@ -83,8 +83,6 @@ def test_order_search_by_cabinet_code_is_case_insensitive(client, demo, kaspi_on
     assert r.status_code == 200 and r.json()["total"] == 1
 
 
-@pytest.mark.xfail(datetime.now().astimezone().utcoffset() != timedelta(0), strict=True, reason="QA-API-10: на SQLite время из БД без пояса; карточка/список заказов делают "
-                                       "naive.astimezone() — берётся пояс ОС сервера, а не UTC (сдвиг времени и даты)")
 def test_creation_date_ms_epoch_is_utc_and_local_day_is_almaty(client, demo, kaspi_on, mock):
     """19:30 UTC = 00:30 следующего дня в Алматы (UTC+5)."""
     _connect(client, demo)

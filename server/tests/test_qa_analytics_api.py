@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import time
 from datetime import datetime, timezone
 
 import pytest
@@ -73,10 +72,6 @@ def test_orders_list_filters_by_local_created_day(client, demo):
     assert sorted(i["number"] for i in got["items"]) == ["QA-1", "QA-2"]
 
 
-@pytest.mark.xfail(
-    condition=engine.url.get_backend_name() == "sqlite" and time.localtime().tm_gmtoff != 0, strict=True,
-    reason="QA-AN-5: на SQLite время заказа читается без пояса, а _order_summary/order_detail делают "
-           "naive.astimezone() — берётся пояс компьютера, а не UTC; время и день заказа в списке сдвинуты")
 def test_order_created_at_is_shown_in_shop_timezone(client, demo):
     _seed(demo["shop_id"])
     s, h = demo["shop_id"], demo["headers"]

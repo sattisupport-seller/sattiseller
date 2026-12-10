@@ -156,10 +156,16 @@ def base_for(db: DbSession, shop: Shop) -> tuple[ShopData, list[ItemFact]]:
     return reportcache.snapshot(shop.id, compute)
 
 
-def local_day(dt: datetime, tz: ZoneInfo) -> date:
+def local_dt(dt: datetime, tz: ZoneInfo) -> datetime:
+    """Время из БД в поясе магазина. SQLite отдаёт время без пояса — это UTC (QA-API-10 / QA-AN-5: раньше
+    naive.astimezone() брал пояс ОС сервера, и время в заказе расходилось с датой в отчётах)."""
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(tz).date()
+    return dt.astimezone(tz)
+
+
+def local_day(dt: datetime, tz: ZoneInfo) -> date:
+    return local_dt(dt, tz).date()
 
 
 def unit_cost_on(versions: list[ProductCostVersion], day: date) -> int | None:
@@ -748,7 +754,7 @@ def _order_summary(o: Order, data: ShopData) -> dict:
         "id": o.id,
         "number": order_display_number(o),  # К-37: номер как в кабинете Kaspi
         "status": o.status,
-        "created_at": o.created_at.astimezone(data.tz).isoformat(),
+        "created_at": local_dt(o.created_at, data.tz).isoformat(),
         "items_count": sum(i.qty for i in o.items),
         # «…» читали как обрезанное название — пишем прямо, сколько ещё товаров в заказе
         "summary": f"{len(names)} тов. · {names[0]}" + (f" и ещё {len(names) - 1}" if len(names) > 1 else "") if names else "",
@@ -784,8 +790,8 @@ def order_detail(data: ShopData, facts: list[ItemFact], order: Order) -> dict:
         "id": order.id,
         "number": order_display_number(order),  # К-37: номер как в кабинете Kaspi
         "status": order.status,
-        "created_at": order.created_at.astimezone(data.tz).isoformat(),
-        "completed_at": order.completed_at.astimezone(data.tz).isoformat() if order.completed_at else None,
+        "created_at": local_dt(order.created_at, data.tz).isoformat(),
+        "completed_at": local_dt(order.completed_at, data.tz).isoformat() if order.completed_at else None,
         "items": items,
     }
 
