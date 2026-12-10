@@ -41,11 +41,20 @@ def _rate_for(data: ShopData, category: str, day) -> int:
     return preset.rate_bp if preset else DEFAULT_TIER.rate_bp
 
 
-def _per_unit(facts: list[ItemFact], pid: str, period) -> dict[str, int]:
-    qty = commission = delivery = 0
+def _period_sales(facts: list[ItemFact], period, pid: str | None = None) -> dict[str, list[ItemFact]]:
+    """QA-PERF-2: продажи периода, сгруппированные по товару, — один проход по фактам вместо прохода на каждый товар."""
+    out: dict[str, list[ItemFact]] = {}
     for f in facts:
-        if (f.product_id == pid and f.is_sale and f.complete and f.sale_day is not None
+        if ((pid is None or f.product_id == pid) and f.is_sale and f.sale_day is not None
                 and period.start <= f.sale_day <= period.end):
+            out.setdefault(f.product_id, []).append(f)
+    return out
+
+
+def _per_unit(sales: list[ItemFact]) -> dict[str, int]:
+    qty = commission = delivery = 0
+    for f in sales:
+        if f.complete:
             qty += f.qty
             commission += f.commission or 0
             delivery += f.delivery or 0
@@ -69,8 +78,8 @@ def _min_price_fixed_delivery(cost: int, rate_bp: int, delivery_net: int, vat_pa
     return price_t * 100
 
 
-def _price_guard(data: ShopData, facts: list[ItemFact], pid: str, s, period, ads: dict, vat_payer: bool,
-                 tax_bp: int | None) -> tuple[dict | None, dict | None]:
+def _price_guard(data: ShopData, sales_by_pid: dict[str, list[ItemFact]], pid: str, s, period, ads: dict,
+                 vat_payer: bool, tax_bp: int | None) -> tuple[dict | None, dict | None]:
     """Минимальная цена без убытка и подсказка о пороге доставки для одного товара (этап 2: одна функция
     для «Обзора» и карточки товара — цифры совпадают). Формулы прежние (kaspi_tariffs)."""
     today = period.end
@@ -81,15 +90,14 @@ def _price_guard(data: ShopData, facts: list[ItemFact], pid: str, s, period, ads
     # QA-FIN-2: средняя цена продажи — по строкам продаж (цена × шт.), без вычета возвратов: net_sales уже
     # уменьшены на возвраты, и 2 × 5 000 ₸ с одним возвратом давали «цену» 2 500 ₸. Плательщику НДС —
     # тоже цена с НДС из фактов, как и раньше.
-    sales = [f for f in facts if f.product_id == pid and f.is_sale
-             and f.sale_day is not None and period.start <= f.sale_day <= period.end]
+    sales = sales_by_pid.get(pid, [])
     gross_qty = sum(f.qty for f in sales)
     if gross_qty <= 0:
         return None, None
     price = round_half_up_div(sum(f.unit_price * f.qty for f in sales), gross_qty)
     rate = _rate_for(data, s.product.category, today)
     worst = promo_rate_bp(rate)
-    per_unit = _per_unit(facts, pid, period)
+    per_unit = _per_unit(sales)
     if per_unit["delivery"] > 0:
         # фактическая доставка на единицу из заказов (неплательщик — с НДС, плательщик — без) точнее тарифа
         fact_net = per_unit["delivery"] if vat_payer else without_vat(per_unit["delivery"])
@@ -131,9 +139,9 @@ def product_price_guard(db: DbSession, data: ShopData, facts: list[ItemFact], pr
     s = stats.get(product_id)
     row = hint = None
     if s is not None:
-        row, hint = _price_guard(data, facts, product_id, s, period, ads_by_product(data, facts, period),
-                                 vat_payer, tax_bp)
-    st = stock_states(db, shop, now).get(product_id)
+        row, hint = _price_guard(data, _period_sales(facts, period, product_id), product_id, s, period,
+                                 ads_by_product(data, facts, period), vat_payer, tax_bp)
+    st = stock_states(db, shop, now, product_id=product_id).get(product_id)
     return {
         "period": {"from": period.start.isoformat(), "to": period.end.isoformat()},
         "vat_payer": vat_payer,
@@ -160,8 +168,9 @@ def money_insights(db: DbSession, data: ShopData, facts: list[ItemFact], now: da
     ads = ads_by_product(data, facts, period)  # К-38: реклама из «Расходов» — тоже затрата на штуку
 
     leaks, hints = [], []
+    sales_by_pid = _period_sales(facts, period)
     for pid, s in stats.items():
-        row, hint = _price_guard(data, facts, pid, s, period, ads, vat_payer, tax_bp)
+        row, hint = _price_guard(data, sales_by_pid, pid, s, period, ads, vat_payer, tax_bp)
         if row is None:
             continue
         if s.profit is not None and (s.profit < 0 or (s.margin_bp is not None and s.margin_bp <= LEAK_MARGIN_BP)):

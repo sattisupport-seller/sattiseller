@@ -1083,7 +1083,7 @@ def get_stock_row(shop_id: str, product_id: str, principal: Principal = Depends(
                   db: DbSession = Depends(get_session)) -> dict:
     shop = shop_for(db, principal, shop_id)
     _product_of_shop(db, shop, product_id)
-    st = stock_states(db, shop).get(product_id)
+    st = stock_states(db, shop, product_id=product_id).get(product_id)
     if st is None:
         return {"qty": None, "updatedAt": None, "current": None, "level": None, "delisted": False}
     return {"qty": st.current, "updatedAt": st.base_at.isoformat(), **_stock_json(st)}
@@ -1201,7 +1201,7 @@ def stock_picked_up(shop_id: str, product_id: str, body: PickedUpIn, principal: 
     from .models import StockMovement
     shop = shop_for(db, principal, shop_id)
     _product_of_shop(db, shop, product_id)
-    st = stock_states(db, shop).get(product_id)
+    st = stock_states(db, shop, product_id=product_id).get(product_id)
     if st is None or st.returning <= 0:
         raise ApiError(409, "nothing_returning", "Этот товар не едет обратно.")
     if body.qty > st.returning:
@@ -1211,7 +1211,7 @@ def stock_picked_up(shop_id: str, product_id: str, body: PickedUpIn, principal: 
                          qty=body.qty, occurred_at=now, created_at=now))
     db.commit()
     reportcache.invalidate(shop.id)
-    after = stock_states(db, shop)[product_id]
+    after = stock_states(db, shop, product_id=product_id)[product_id]
     return {"current": after.current, "returning": after.returning}
 
 
@@ -1228,7 +1228,7 @@ def stock_buffer(shop_id: str, product_id: str, body: BufferIn, principal: Princ
     _product_of_shop(db, shop, product_id)
     row = db.scalar(select(ProductStock).where(ProductStock.product_id == product_id))
     if row is None:
-        st0 = stock_states(db, shop).get(product_id)
+        st0 = stock_states(db, shop, product_id=product_id).get(product_id)
         if st0 is None:
             raise ApiError(409, "stock_not_counted", "Сначала внесите остаток товара.")
         # остаток ведётся по журналу (например, пример в режиме презентации) — строка только для буфера
@@ -1236,7 +1236,7 @@ def stock_buffer(shop_id: str, product_id: str, body: BufferIn, principal: Princ
         db.add(row)
     row.buffer = body.buffer
     db.commit()
-    st = stock_states(db, shop)[product_id]
+    st = stock_states(db, shop, product_id=product_id)[product_id]
     return {"buffer": st.buffer, "forSale": st.for_sale, "current": st.current}
 
 
@@ -1254,13 +1254,13 @@ def stock_receipt(shop_id: str, product_id: str, body: ReceiptIn, principal: Pri
         occurred = occurred.replace(tzinfo=timezone.utc)
     if occurred > now + timedelta(minutes=1):
         raise ApiError(422, "validation", "Дата прихода не может быть в будущем.")
-    st = stock_states(db, shop).get(product_id)
+    st = stock_states(db, shop, product_id=product_id).get(product_id)
     if st is None:
         raise ApiError(409, "stock_not_counted", "Сначала пересчитайте товар (инвентаризация), потом вносите приход.")
     db.add(StockMovement(shop_id=shop.id, product_id=product_id, kind="receipt", qty=body.qty,
                          occurred_at=occurred, created_at=now))
     db.commit()
-    current = stock_states(db, shop)[product_id].current
+    current = stock_states(db, shop, product_id=product_id)[product_id].current
     return {"qty": current, "current": current}
 
 
@@ -1270,7 +1270,7 @@ def stock_delist(shop_id: str, product_id: str, body: DelistIn, principal: Princ
     """Снятие с продажи (XML-прайс): только при нулевом остатке и после подтверждения (confirm=true)."""
     shop = shop_for(db, principal, shop_id)
     _product_of_shop(db, shop, product_id)
-    st = stock_states(db, shop).get(product_id)
+    st = stock_states(db, shop, product_id=product_id).get(product_id)
     if st is None or st.current > 0:
         raise ApiError(409, "stock_not_empty", "Снять с продажи можно только товар с нулевым остатком.")
     if not body.confirm:

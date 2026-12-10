@@ -1305,8 +1305,8 @@ def ask(db: DbSession, shop: Shop, question: str, user_id: str | None, conversat
             raise ApiError(404, "not_found")
 
     data = load_shop(db, shop)
-    data.stock = {pid: st.current for pid, st in stock_states(db, shop).items()}  # текущий остаток (склад)
-    data.stock_info = stock_states(db, shop)
+    data.stock_info = stock_states(db, shop)  # QA-PERF-1: один расчёт склада на вопрос (было два)
+    data.stock = {pid: st.current for pid, st in data.stock_info.items()}  # текущий остаток (склад)
     facts = build_facts(data)
     tools = Tools(data, facts, now)
     plan = (provider or MockProvider()).plan(text, tools, data)
